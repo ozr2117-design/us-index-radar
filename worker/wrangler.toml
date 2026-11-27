@@ -1,0 +1,8 @@
+name = "us-index-radar-alert"
+main = "index.js"
+compatibility_date = "2026-11-27"
+
+# 单条 Cron 即可覆盖 09:00 (UTC 01:00) 与 13:45 (UTC 05:45)，仅占 1 个免费额度。
+# 待账户腾出 1 个 Cron Trigger 额度后取消下方注释并重新 wrangler deploy 即可启用：
+# [triggers]
+# crons = ["0,45 1,5 * * 1-5"]
