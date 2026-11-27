@@ -1,0 +1,198 @@
+const HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+  'Accept': 'application/json',
+};
+
+async function fetchYahoo(symbol, range, interval) {
+  const encoded = encodeURIComponent(symbol);
+  const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
+  let lastErr = null;
+  for (const host of hosts) {
+    const url = `https://${host}/v8/finance/chart/${encoded}?range=${range}&interval=${interval}&includePrePost=true`;
+    try {
+      const res = await fetch(url, { headers: HEADERS });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const result = json?.chart?.result?.[0];
+      if (!result) throw new Error('Empty chart result');
+      return result;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error(`Failed to fetch ${symbol}`);
+}
+
+function parseDailyIndex(result, fallbackAth) {
+  const meta = result.meta || {};
+  const rawCloses = result?.indicators?.quote?.[0]?.close || [];
+  const rawHighs = result?.indicators?.quote?.[0]?.high || [];
+  const timestamps = result?.timestamp || [];
+
+  const validCloses = [];
+  for (let i = 0; i < rawCloses.length; i++) {
+    const c = rawCloses[i];
+    if (typeof c === 'number' && Number.isFinite(c)) {
+      validCloses.push({ t: timestamps[i], c });
+    }
+  }
+
+  const price = typeof meta.regularMarketPrice === 'number'
+    ? meta.regularMarketPrice
+    : (validCloses.length ? validCloses[validCloses.length - 1].c : null);
+
+  let prevClose = null;
+  if (validCloses.length >= 2) {
+    const last = validCloses[validCloses.length - 1];
+    // If latest candle close matches current price closely, previous trading day is length - 2
+    if (price !== null && Math.abs(last.c - price) / Math.max(price, 1) < 0.0005) {
+      prevClose = validCloses[validCloses.length - 2].c;
+    } else {
+      prevClose = last.c;
+    }
+  } else if (typeof meta.previousClose === 'number') {
+    prevClose = meta.previousClose;
+  }
+
+  const change = (price !== null && prevClose) ? price - prevClose : 0;
+  const changePct = (price !== null && prevClose) ? (change / prevClose) * 100 : 0;
+
+  const maSlice = validCloses.slice(-200);
+  const ma200 = maSlice.length >= 150
+    ? maSlice.reduce((acc, x) => acc + x.c, 0) / maSlice.length
+    : null;
+
+  const closeMax = validCloses.length
+    ? Math.max(...validCloses.map((x) => x.c))
+    : fallbackAth;
+  const athClose = Math.max(closeMax, fallbackAth || 0);
+
+  const highVals = rawHighs.filter((h) => typeof h === 'number' && Number.isFinite(h));
+  const high52w = highVals.length ? Math.max(...highVals) : athClose;
+
+  const drawdownPct = (price !== null && athClose)
+    ? ((price / athClose) - 1) * 100
+    : null;
+  const vsMa200Pct = (price !== null && ma200)
+    ? ((price / ma200) - 1) * 100
+    : null;
+
+  const sparkline = validCloses.slice(-22).map((x) => Number(x.c.toFixed(2)));
+  const lastTradeTime = meta.regularMarketTime ? meta.regularMarketTime * 1000 : Date.now();
+
+  return {
+    symbol: meta.symbol,
+    price: price !== null ? Number(price.toFixed(2)) : null,
+    prevClose: prevClose !== null ? Number(prevClose.toFixed(2)) : null,
+    change: Number(change.toFixed(2)),
+    changePct: Number(changePct.toFixed(2)),
+    ma200: ma200 !== null ? Number(ma200.toFixed(2)) : null,
+    athClose: Number(athClose.toFixed(2)),
+    high52w: Number(high52w.toFixed(2)),
+    drawdownPct: drawdownPct !== null ? Number(drawdownPct.toFixed(2)) : null,
+    vsMa200Pct: vsMa200Pct !== null ? Number(vsMa200Pct.toFixed(2)) : null,
+    sparkline,
+    lastTradeTime,
+  };
+}
+
+function parseIntradayQuote(result, digits = 2) {
+  const meta = result.meta || {};
+  const price = typeof meta.regularMarketPrice === 'number' ? meta.regularMarketPrice : null;
+  const prevClose = typeof meta.chartPreviousClose === 'number'
+    ? meta.chartPreviousClose
+    : (typeof meta.previousClose === 'number' ? meta.previousClose : null);
+
+  const change = (price !== null && prevClose) ? price - prevClose : 0;
+  const changePct = (price !== null && prevClose) ? (change / prevClose) * 100 : 0;
+
+  return {
+    symbol: meta.symbol,
+    price: price !== null ? Number(price.toFixed(digits)) : null,
+    prevClose: prevClose !== null ? Number(prevClose.toFixed(digits)) : null,
+    change: Number(change.toFixed(digits)),
+    changePct: Number(changePct.toFixed(2)),
+    lastTradeTime: meta.regularMarketTime ? meta.regularMarketTime * 1000 : Date.now(),
+  };
+}
+
+export async function onRequestGet(context) {
+  const cache = caches.default;
+  const cacheKey = new Request(context.request.url, context.request);
+  const url = new URL(context.request.url);
+  const forceRefresh = url.searchParams.get('fresh') === '1';
+
+  if (!forceRefresh) {
+    const cached = await cache.match(cacheKey);
+    if (cached) {
+      return cached;
+    }
+  }
+
+  try {
+    const [ndxRaw, spxRaw, nqRaw, esRaw, tnxRaw, cnhRaw] = await Promise.all([
+      fetchYahoo('^NDX', '1y', '1d'),
+      fetchYahoo('^GSPC', '1y', '1d'),
+      fetchYahoo('NQ=F', '1d', '5m').catch(() => fetchYahoo('NQ=F', '5d', '1d')),
+      fetchYahoo('ES=F', '1d', '5m').catch(() => fetchYahoo('ES=F', '5d', '1d')),
+      fetchYahoo('^TNX', '1d', '5m').catch(() => fetchYahoo('^TNX', '5d', '1d')),
+      fetchYahoo('CNH=X', '1d', '5m').catch(() => fetchYahoo('CNH=X', '5d', '1d')),
+    ]);
+
+    const ndx = parseDailyIndex(ndxRaw, 31224.69);
+    const spx = parseDailyIndex(spxRaw, 7818.93);
+    const nq = parseIntradayQuote(nqRaw, 2);
+    const es = parseIntradayQuote(esRaw, 2);
+    const tnx = parseIntradayQuote(tnxRaw, 3);
+    const cnh = parseIntradayQuote(cnhRaw, 4);
+
+    // Implied live spot level using futures intraday move
+    const impliedNdx = (ndx.price && nq.changePct !== null)
+      ? Number((ndx.price * (1 + nq.changePct / 100)).toFixed(2))
+      : ndx.price;
+    const impliedSpx = (spx.price && es.changePct !== null)
+      ? Number((spx.price * (1 + es.changePct / 100)).toFixed(2))
+      : spx.price;
+
+    const payload = {
+      ok: true,
+      updatedAt: Date.now(),
+      data: {
+        ndx: { ...ndx, impliedPrice: impliedNdx },
+        spx: { ...spx, impliedPrice: impliedSpx },
+        nq,
+        es,
+        tnx,
+        cnh,
+      },
+    };
+
+    const response = new Response(JSON.stringify(payload), {
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'public, max-age=45, s-maxage=45',
+        'Access-Control-Allow-Origin': '*',
+      },
+    });
+
+    if (!forceRefresh) {
+      context.waitUntil(cache.put(cacheKey, response.clone()));
+    }
+    return response;
+  } catch (err) {
+    return new Response(
+      JSON.stringify({
+        ok: false,
+        error: err?.message || 'Market data temporarily unavailable',
+        updatedAt: Date.now(),
+      }),
+      {
+        status: 502,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+      }
+    );
+  }
+}

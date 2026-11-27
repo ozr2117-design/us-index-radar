@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>US Index Radar · 南向通纳指标普决策台</title>
+  <style>
+    :root {
+      --bg: #F6F4EE;
+      --surface: #FFFFFF;
+      --surface-alt: #FAF8F4;
+      --border: #E5E0D5;
+      --text: #1F1E1C;
+      --text-muted: #6C6962;
+      --accent: #9E5B32;
+      --accent-soft: rgba(158, 91, 50, 0.10);
+      --up: #15803D;
+      --up-bg: rgba(21, 128, 61, 0.10);
+      --down: #DC2626;
+      --down-bg: rgba(220, 38, 38, 0.10);
+      --warn: #B45309;
+      --warn-bg: rgba(180, 83, 9, 0.10);
+      --neutral-bg: rgba(108, 105, 98, 0.10);
+      --shadow: 0 1px 2px rgba(20, 18, 15, 0.04), 0 4px 14px rgba(20, 18, 15, 0.03);
+      --radius: 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0E1015;
+        --surface: #161A22;
+        --surface-alt: #1C212C;
+        --border: #272D3B;
+        --text: #ECEFF4;
+        --text-muted: #8E97A8;
+        --accent: #E08B55;
+        --accent-soft: rgba(224, 139, 85, 0.14);
+        --up: #22C55E;
+        --up-bg: rgba(34, 197, 94, 0.14);
+        --down: #F87171;
+        --down-bg: rgba(248, 113, 113, 0.14);
+        --warn: #FBBF24;
+        --warn-bg: rgba(251, 191, 36, 0.14);
+        --neutral-bg: rgba(142, 151, 168, 0.14);
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.2);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0E1015;
+      --surface: #161A22;
+      --surface-alt: #1C212C;
+      --border: #272D3B;
+      --text: #ECEFF4;
+      --text-muted: #8E97A8;
+      --accent: #E08B55;
+      --accent-soft: rgba(224, 139, 85, 0.14);
+      --up: #22C55E;
+      --up-bg: rgba(34, 197, 94, 0.14);
+      --down: #F87171;
+      --down-bg: rgba(248, 113, 113, 0.14);
+      --warn: #FBBF24;
+      --warn-bg: rgba(251, 191, 36, 0.14);
+      --neutral-bg: rgba(142, 151, 168, 0.14);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.2);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 16px 48px;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum";
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .sub {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    /* Cutoff Banner */
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      font-size: 13px;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      background: var(--text-muted);
+    }
+
+    .dot.live { background: var(--up); box-shadow: 0 0 0 3px var(--up-bg); }
+    .dot.warn { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-bg); }
+    .dot.hot  { background: var(--down); box-shadow: 0 0 0 3px var(--down-bg); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--neutral-bg);
+      color: var(--text-muted);
+    }
+
+    .pill.up   { background: var(--up-bg); color: var(--up); }
+    .pill.down { background: var(--down-bg); color: var(--down); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); }
+    .pill.accent { background: var(--accent-soft); color: var(--accent); }
+
+    /* Hero Decision Card */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .hero-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .signal-card {
+      border-left: 4px solid var(--accent);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .signal-card.state-buy  { border-left-color: var(--up); }
+    .signal-card.state-wait { border-left-color: var(--text-muted); }
+    .signal-card.state-warn { border-left-color: var(--warn); }
+
+    .signal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .signal-kicker {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .signal-action {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 2px 0 4px;
+      line-height: 1.3;
+    }
+
+    .signal-split {
+      font-size: 14px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .signal-reasons {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .signal-reasons li {
+      margin: 3px 0;
+    }
+
+    /* Budget Card */
+    .budget-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .budget-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .budget-nums {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .b-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .b-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .b-val {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .progress-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    .budget-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .budget-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Market Quotes Grid */
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 20px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-title span.hint {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .quotes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .quotes-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 560px) {
+      .quotes-grid { grid-template-columns: 1fr; }
+    }
+
+    .q-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .q-card.highlight {
+      border-color: var(--accent);
+    }
+
+    .q-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .q-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .q-sym {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .q-price-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .q-price {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .q-chg {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .up-txt { color: var(--up); }
+    .down-txt { color: var(--down); }
+
+    .q-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+
+    .spark {
+      width: 100%;
+      height: 30px;
+      display: block;
+    }
+
+    /* Tier Matrix Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 760px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      white-space: nowrap;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr.active-tier {
+      background: var(--accent-soft);
+    }
+
+    tr.active-tier td:first-child {
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .tier-name {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tier-why {
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    /* Bottom 2-column grid */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 820px) {
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+
+    .event-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .event-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .event-item:last-child { border-bottom: none; }
+
+    .event-date {
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .event-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .rule-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .rule-list li {
+      margin-bottom: 8px;
+    }
+
+    .rule-list strong {
+      color: var(--text);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal h3 {
+      margin: 0 0 14px;
+      font-size: 16px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .footer {
+      margin-top: 24px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Top Bar -->
+    <div class="topbar">
+      <div class="brand">
+        <h1>US Index Radar</h1>
+        <span class="sub">南向通 · 易方达香港纳指 100 / 标普 500 决策台</span>
+      </div>
+      <div class="controls">
+        <span id="updateTime" class="sub num">加载行情中...</span>
+        <button class="btn" id="refreshBtn" type="button">刷新行情</button>
+        <button class="btn" id="themeBtn" type="button">主题：自动</button>
+      </div>
+    </div>
+
+    <!-- Cutoff & Trading Day Status Strip -->
+    <div class="status-strip">
+      <div class="status-left">
+        <span id="cutoffDot" class="dot"></span>
+        <strong id="bjtClock" class="num">--:--:--</strong>
+        <span id="cutoffText">正在计算 14:00 截单倒计时...</span>
+      </div>
+      <div class="status-left">
+        <span id="tradingDayBadge" class="pill">检查港美营业日...</span>
+        <span class="pill accent">场外每日 200 元纳指：照常</span>
+      </div>
+    </div>
+
+    <!-- Hero Signal + Budget -->
+    <div class="hero-grid">
+      <div id="signalCard" class="card signal-card state-wait">
+        <div>
+          <div class="signal-head">
+            <span class="signal-kicker">今日 14:00 前南向通执行信号</span>
+            <span id="tierBadge" class="pill">计算中</span>
+          </div>
+          <div id="signalAction" class="signal-action">正在拉取纳指/标普现货与期货...</div>
+          <div id="signalSplit" class="signal-split"></div>
+        </div>
+        <ul id="signalReasons" class="signal-reasons">
+          <li>首次加载约需 1 至 2 秒，随后边缘缓存 45 秒自动更新。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="budget-head">
+          <span class="budget-title">本轮南向通预算管理（本地存储）</span>
+          <button class="btn" id="openBudgetBtn" type="button">设置预算</button>
+        </div>
+        <div class="budget-nums">
+          <div class="b-box">
+            <div class="b-label">单份金额</div>
+            <div id="unitVal" class="b-val num">10,000</div>
+          </div>
+          <div class="b-box">
+            <div class="b-label">已投入</div>
+            <div id="usedVal" class="b-val num">0</div>
+          </div>
+          <div class="b-box">
+            <div class="b-label">剩余子弹</div>
+            <div id="leftVal" class="b-val num">100,000</div>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="budgetBar" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <div id="budgetNote" class="budget-note">建议 12 月 10 日 FOMC 点阵图落地前，最多使用 50% 预算。</div>
+        <div class="budget-actions">
+          <button class="btn btn-primary" id="addOneBtn" type="button">+ 记已投 1 份</button>
+          <button class="btn" id="subOneBtn" type="button">- 撤回 1 份</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Market Quotes Grid -->
+    <div class="section-title">
+      <span>核心行情监控（现货 + 期货 + 宏观风向标）</span>
+      <span class="hint">每 60 秒自动刷新 · 绿色上涨 / 红色下跌</span>
+    </div>
+    <div class="quotes-grid">
+      <!-- NDX -->
+      <div class="q-card">
+        <div class="q-top">
+          <div>
+            <div class="q-name">纳斯达克 100 现货</div>
+            <div class="q-sym">^NDX · 易方达纳指跟踪标的</div>
+          </div>
+          <span id="ndxDdBadge" class="pill">--</span>
+        </div>
+        <div class="q-price-row">
+          <div id="ndxPrice" class="q-price num">--</div>
+          <div id="ndxChg" class="q-chg num">--</div>
+        </div>
+        <svg id="ndxSpark" class="spark" viewBox="0 0 220 30" preserveAspectRatio="none"></svg>
+        <div class="q-meta num">
+          <span>200日线 <strong id="ndxMa200">--</strong> (<span id="ndxVsMa">--</span>)</span>
+          <span>10月高点 <strong id="ndxAth">31,225</strong></span>
+        </div>
+      </div>
+
+      <!-- SPX -->
+      <div class="q-card">
+        <div class="q-top">
+          <div>
+            <div class="q-name">标普 500 现货</div>
+            <div class="q-sym">^GSPC · 易方达标普跟踪标的</div>
+          </div>
+          <span id="spxDdBadge" class="pill">--</span>
+        </div>
+        <div class="q-price-row">
+          <div id="spxPrice" class="q-price num">--</div>
+          <div id="spxChg" class="q-chg num">--</div>
+        </div>
+        <svg id="spxSpark" class="spark" viewBox="0 0 220 30" preserveAspectRatio="none"></svg>
+        <div class="q-meta num">
+          <span>200日线 <strong id="spxMa200">--</strong> (<span id="spxVsMa">--</span>)</span>
+          <span>10月高点 <strong id="spxAth">7,819</strong></span>
+        </div>
+      </div>
+
+      <!-- NQ=F -->
+      <div class="q-card highlight">
+        <div class="q-top">
+          <div>
+            <div class="q-name">纳指 100 期货（核心触发器）</div>
+            <div class="q-sym">NQ=F · 13:30 至 14:00 重点看此项</div>
+          </div>
+          <span id="nqTriggerBadge" class="pill accent">触发阈值 -1.0%</span>
+        </div>
+        <div class="q-price-row">
+          <div id="nqPrice" class="q-price num">--</div>
+          <div id="nqChg" class="q-chg num">--</div>
+        </div>
+        <div class="q-meta num">
+          <span>推算等效 NDX <strong id="impliedNdx">--</strong></span>
+          <span>前结 <span id="nqPrev">--</span></span>
+        </div>
+      </div>
+
+      <!-- ES=F -->
+      <div class="q-card">
+        <div class="q-top">
+          <div>
+            <div class="q-name">标普 500 期货</div>
+            <div class="q-sym">ES=F · 宽基抗跌风向标</div>
+          </div>
+          <span class="pill">期货实时</span>
+        </div>
+        <div class="q-price-row">
+          <div id="esPrice" class="q-price num">--</div>
+          <div id="esChg" class="q-chg num">--</div>
+        </div>
+        <div class="q-meta num">
+          <span>推算等效 SPX <strong id="impliedSpx">--</strong></span>
+          <span>前结 <span id="esPrev">--</span></span>
+        </div>
+      </div>
+
+      <!-- TNX -->
+      <div class="q-card">
+        <div class="q-top">
+          <div>
+            <div class="q-name">美国 10 年期国债收益率</div>
+            <div class="q-sym">^TNX · 科技股估值分母压力计</div>
+          </div>
+          <span id="tnxBadge" class="pill">利率锚</span>
+        </div>
+        <div class="q-price-row">
+          <div id="tnxPrice" class="q-price num">--</div>
+          <div id="tnxChg" class="q-chg num">--</div>
+        </div>
+        <div class="q-meta">
+          <span>收益率飙升压制纳指估值，回落则利好成长股企稳。</span>
+        </div>
+      </div>
+
+      <!-- CNH -->
+      <div class="q-card">
+        <div class="q-top">
+          <div>
+            <div class="q-name">美元 / 离岸人民币</div>
+            <div class="q-sym">CNH=X · 人民币未对冲份额汇率</div>
+          </div>
+          <span class="pill">汇率参考</span>
+        </div>
+        <div class="q-price-row">
+          <div id="cnhPrice" class="q-price num">--</div>
+          <div id="cnhChg" class="q-chg num">--</div>
+        </div>
+        <div class="q-meta">
+          <span>易方达人民币 A 类不带汇率对冲，美元走强提供汇兑缓冲。</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5-Tier Operation Matrix -->
+    <div class="section-title">
+      <span>南向通 5 档点位操作总表（自动高亮当前等效点位所在档）</span>
+      <span class="hint">以推算等效 NDX 点位自动匹配</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>档位</th>
+            <th>纳指 100 (NDX)</th>
+            <th>标普 500 (SPX)</th>
+            <th>13:30 至 14:00 触发条件</th>
+            <th>执行份数与配比</th>
+            <th>为什么观察这个点位</th>
+          </tr>
+        </thead>
+        <tbody id="tierTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Bottom Grid: Macro Calendar + Prospectus Cheat Sheet -->
+    <div class="bottom-grid">
+      <div class="card">
+        <div class="section-title" style="margin-top: 0;">
+          <span>未来关键日程（北京时间）</span>
+          <span class="hint">数据夜当天 14:00 不盲猜</span>
+        </div>
+        <ul id="eventList" class="event-list"></ul>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top: 0;">
+          <span>易方达香港南向通规则小抄</span>
+          <span class="hint">基于 2026-09-18 说明书</span>
+        </div>
+        <ul class="rule-list">
+          <li><strong>截单与成交价</strong>：券商 14:00 前下单，按<strong>当晚美股收盘净值</strong>确认；14:00 后顺延至下一个双边交易日。</li>
+          <li><strong>港美双边营业日</strong>：必须港交所与美股同时开市才算交易日，任一方休市则顺延。</li>
+          <li><strong>摆动定价彩蛋（P68）</strong>：大跌引发大额净赎回时净值可向下微调最多 2%，逢大跌申购反而能占便宜；切忌大涨追高。</li>
+          <li><strong>费率与到账</strong>：当前券商 0 认购费、0 赎回费；年管理+托管行政费约 0.95%（远低于场内 15% 至 20% 溢价）；赎回约 T+7 营业日到账，请用半年以上闲钱。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>数据源：Cloudflare Edge Proxy → Yahoo Finance · 仅作个人纪律参考，不构成投资建议</span>
+      <span>南向通专属策略 · 14:00 截单决策</span>
+    </div>
+  </div>
+
+  <!-- Budget Settings Modal -->
+  <div id="budgetModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>预算与触发参数设置</h3>
+      <div class="field">
+        <label for="inTotal">本轮南向通总预算（元）</label>
+        <input id="inTotal" type="number" step="5000" min="1000" />
+      </div>
+      <div class="field">
+        <label for="inUnit">单份买入金额（元）</label>
+        <input id="inUnit" type="number" step="1000" min="1000" />
+      </div>
+      <div class="field">
+        <label for="inUsed">已投入金额（元）</label>
+        <input id="inUsed" type="number" step="1000" min="0" />
+      </div>
+      <div class="field">
+        <label for="inFutThresh">第 1 档期货跌幅触发线（%，填正数如 1.0）</label>
+        <input id="inFutThresh" type="number" step="0.1" min="0.2" max="5" />
+      </div>
+      <div class="modal-foot">
+        <button class="btn" id="closeModalBtn" type="button">取消</button>
+        <button class="btn btn-primary" id="saveBudgetBtn" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TIERS = [
+      {
+        id: 'right',
+        name: '右侧确认档',
+        ndxText: '站稳 28,080 上方',
+        spxText: '站稳 7,350 上方',
+        cond: '12-10 点阵图落地后，连续 2 日收盘站稳 200 日年线',
+        action: '剩余预算分 2 次补齐（纳指 50% + 标普 50%）',
+        why: '200 日年线是牛熊分界线，站稳说明空头排列瓦解、趋势彻底修复，用确定性换时间成本。',
+      },
+      {
+        id: 't0',
+        name: '第 0 档 · 观望区',
+        ndxText: '26,400 至 28,080',
+        spxText: '7,150 至 7,350',
+        cond: '无论白天期货微涨还是微跌',
+        action: '不动手（0 份），仅保留场外 200 元定投',
+        why: '箱体中上沿 + 套牢盘密集区，向上紧贴年线压制，向下有回踩风险，赔率一般。',
+      },
+      {
+        id: 't1',
+        name: '第 1 档 · 缺口回踩区',
+        ndxText: '25,500 至 26,399',
+        spxText: '7,037 至 7,149',
+        cond: '落入该区间且 13:30 至 14:00 纳指期货跌超阈值（默认 -1.0%）',
+        action: '买 1 份（纳指 50% + 标普 50%）',
+        why: '回补周一跳空缺口 + 标普距 10 月高点刚好 -10% 标准回调线，用期货跌幅过滤专抓情绪回踩。',
+      },
+      {
+        id: 't2',
+        name: '第 2 档 · W 底核心区',
+        ndxText: '24,910 至 25,499',
+        spxText: '6,880 至 7,036',
+        cond: '落入该区间且期货下跌（微跌即可触发）',
+        action: '买 1 至 2 份（纳指 60% + 标普 40%）',
+        why: '11-20 与 11-25 两次超级利空都未砸穿的机构铁底，重合 NDX -20% 熊市线，高性价比 W 底右脚。',
+      },
+      {
+        id: 't3',
+        name: '第 3 档 · 恐慌黄金坑',
+        ndxText: '24,909 以下（22,840 至 24,500）',
+        spxText: '6,879 以下（6,317 至 6,800）',
+        cond: '点阵图或重大利空砸穿 24,910 前低引发恐慌盘',
+        action: '加倍买 2 至 3 份（纳指 70% + 标普 30%）',
+        why: '对应 NDX -25% 深蹲位至 2026-03-30 春季大底，历史 2018/2025 终极恐慌坑区间，中线赔率极高。',
+      },
+    ];
+
+    const EVENTS = [
+      { date: '2026-11-27', label: '11-27 周五', title: '美股黑五半日市（次日 02:00 提前收盘）', desc: '假期流动性清淡，原则上观望不动（除非期货暴跌超 -1.5%）。', cautionDay: true },
+      { date: '2026-12-04', label: '12-04 周五 21:30', title: '美国 11 月非农就业报告（NFP）', desc: '当天 14:00 前不盲赌数据，留到 12-07 周一白天看明牌执行。', cautionDay: true },
+      { date: '2026-12-09', label: '12-09 周三', title: 'FOMC 决议前夜（次日凌晨 03:00 摊牌）', desc: '周三下午 14:00 前按兵不动，把主力子弹留给周四看点阵图结果。', cautionDay: true },
+      { date: '2026-12-10', label: '12-10 周四 03:00 / 21:30', title: '美联储 12 月利率决议 + 点阵图 + 11 月 CPI', desc: '全月核心分水岭：上午看点阵图决定 14:00 前动作，同时留一笔子弹防晚间 CPI 洗盘。', cautionDay: false },
+      { date: '2026-12-18', label: '12-18 周五', title: '纳斯达克 100 年度成分与权重调仓生效', desc: '单股权重上限 14%、前五大不超 38.5%，尾盘波动会放大。', cautionDay: false },
+    ];
+
+    const HOLIDAYS = {
+      '2026-11-26': '美股感恩节休市（南向通顺延至下一双边交易日）',
+      '2026-11-27': '美股黑五半日市（港美均开市，算交易日，但流动性清淡）',
+      '2026-12-25': '圣诞节港美同休（非交易日）',
+      '2026-12-26': '香港节礼日休市（非双边交易日）',
+      '2027-01-01': '元旦港美同休（非交易日）',
+    };
+
+    const STORE_KEY = 'us_index_radar_cfg_v1';
+    const THEME_KEY = 'us_index_radar_theme_v1';
+
+    function loadCfg() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) return { total: 100000, unit: 10000, used: 0, futThresh: 1.0, ...JSON.parse(raw) };
+      } catch {}
+      return { total: 100000, unit: 10000, used: 0, futThresh: 1.0 };
+    }
+
+    let cfg = loadCfg();
+    let latestMarket = null;
+
+    function saveCfg() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(cfg));
+      renderBudget();
+      if (latestMarket) evaluateSignal(latestMarket);
+    }
+
+    function fmtNum(n, digits = 2) {
+      if (n === null || n === undefined || Number.isNaN(n)) return '--';
+      return Number(n).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+
+    function fmtRmb(n) {
+      return Number(n || 0).toLocaleString('zh-CN');
+    }
+
+    function fmtPct(n) {
+      if (n === null || n === undefined || Number.isNaN(n)) return '--';
+      const sign = n > 0 ? '+' : '';
+      return `${sign}${Number(n).toFixed(2)}%`;
+    }
+
+    function getBjtNow() {
+      const now = new Date();
+      const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+      return new Date(utc + 8 * 3600000);
+    }
+
+    function getBjtDateStr(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function updateClockAndCutoff() {
+      const bjt = getBjtNow();
+      const hh = String(bjt.getHours()).padStart(2, '0');
+      const mm = String(bjt.getMinutes()).padStart(2, '0');
+      const ss = String(bjt.getSeconds()).padStart(2, '0');
+      document.getElementById('bjtClock').textContent = `北京时间 ${hh}:${mm}:${ss}`;
+
+      const dateStr = getBjtDateStr(bjt);
+      const dow = bjt.getDay();
+      const isWeekend = dow === 0 || dow === 6;
+      const hol = HOLIDAYS[dateStr];
+      const dot = document.getElementById('cutoffDot');
+      const cutoffEl = document.getElementById('cutoffText');
+      const dayBadge = document.getElementById('tradingDayBadge');
+
+      if (isWeekend) {
+        dot.className = 'dot';
+        cutoffEl.textContent = '周末休市，等待下周一 13:30 观察窗口';
+        dayBadge.className = 'pill';
+        dayBadge.textContent = '周末休市';
+        return;
+      }
+
+      if (hol && hol.includes('非交易日') || (hol && hol.includes('休市') && !hol.includes('半日市'))) {
+        dot.className = 'dot warn';
+        cutoffEl.textContent = hol;
+        dayBadge.className = 'pill warn';
+        dayBadge.textContent = '假期顺延';
+        return;
+      }
+
+      if (hol && hol.includes('半日市')) {
+        dayBadge.className = 'pill warn';
+        dayBadge.textContent = '美股半日市 · 流动性偏低';
+      } else {
+        dayBadge.className = 'pill up';
+        dayBadge.textContent = '港美双边营业日';
+      }
+
+      const mins = bjt.getHours() * 60 + bjt.getMinutes();
+      const cutoffMins = 14 * 60;
+      if (mins < 13 * 60 + 30) {
+        const diff = cutoffMins - mins;
+        const dh = Math.floor(diff / 60);
+        const dm = diff % 60;
+        dot.className = 'dot live';
+        cutoffEl.textContent = `距 14:00 南向通截单还有 ${dh} 小时 ${dm} 分（建议 13:30 后看期货决策）`;
+      } else if (mins < cutoffMins) {
+        const dm = cutoffMins - mins;
+        dot.className = 'dot hot';
+        cutoffEl.textContent = `黄金决策窗口！距 14:00 截单仅剩 ${dm} 分钟`;
+      } else {
+        dot.className = 'dot';
+        cutoffEl.textContent = '今日 14:00 已截单，现在下单将顺延按明日美股收盘净值确认';
+      }
+    }
+
+    function drawSparkline(svgId, values) {
+      const svg = document.getElementById(svgId);
+      if (!svg || !values || values.length < 2) return;
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const span = max - min || 1;
+      const w = 220, h = 30, pad = 3;
+      const pts = values.map((v, i) => {
+        const x = (i / (values.length - 1)) * w;
+        const y = h - pad - ((v - min) / span) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      const up = values[values.length - 1] >= values[0];
+      const stroke = up ? 'var(--up)' : 'var(--down)';
+      svg.innerHTML = `<polyline fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />`;
+    }
+
+    function renderBudget() {
+      const left = Math.max(0, cfg.total - cfg.used);
+      const pct = cfg.total > 0 ? Math.min(100, (cfg.used / cfg.total) * 100) : 0;
+      document.getElementById('unitVal').textContent = fmtRmb(cfg.unit);
+      document.getElementById('usedVal').textContent = fmtRmb(cfg.used);
+      document.getElementById('leftVal').textContent = fmtRmb(left);
+      document.getElementById('budgetBar').style.width = `${pct.toFixed(1)}%`;
+      document.getElementById('nqTriggerBadge').textContent = `触发阈值 -${Number(cfg.futThresh).toFixed(1)}%`;
+
+      const note = document.getElementById('budgetNote');
+      if (pct >= 50 && getBjtDateStr(getBjtNow()) < '2026-12-10') {
+        note.textContent = `已用 ${pct.toFixed(0)}% 预算！12 月 10 日 FOMC 点阵图尚未落地，请严控节奏保留弹药。`;
+      } else {
+        note.textContent = `已用 ${pct.toFixed(0)}%（约 ${(cfg.used / cfg.unit).toFixed(1)} 份），建议 12-10 点阵图前最多用掉 50%。`;
+      }
+    }
+
+    function renderEvents() {
+      const today = getBjtDateStr(getBjtNow());
+      const ul = document.getElementById('eventList');
+      const visible = EVENTS.filter((e) => e.date >= today);
+      const list = visible.length ? visible : EVENTS.slice(-2);
+      ul.innerHTML = list.map((e) => {
+        const diffDays = Math.round((new Date(e.date + 'T00:00:00+08:00') - new Date(today + 'T00:00:00+08:00')) / 86400000);
+        const tag = diffDays === 0
+          ? '<span class="pill warn">今天</span>'
+          : (diffDays > 0 ? `<span class="pill">${diffDays} 天后</span>` : '<span class="pill">已过</span>');
+        return `
+          <li class="event-item">
+            <div>
+              <div class="event-date">${e.label} · ${e.title}</div>
+              <div class="event-desc">${e.desc}</div>
+            </div>
+            ${tag}
+          </li>
+        `;
+      }).join('');
+    }
+
+    function renderTierTable(activeId) {
+      const tbody = document.getElementById('tierTableBody');
+      tbody.innerHTML = TIERS.map((t) => {
+        const isAct = t.id === activeId;
+        const badge = isAct ? ' <span class="pill accent">当前</span>' : '';
+        return `
+          <tr class="${isAct ? 'active-tier' : ''}">
+            <td class="tier-name">${t.name}${badge}</td>
+            <td class="num">${t.ndxText}</td>
+            <td class="num">${t.spxText}</td>
+            <td>${t.cond}</td>
+            <td><strong>${t.action}</strong></td>
+            <td class="tier-why">${t.why}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function evaluateSignal(data) {
+      const ndx = data.ndx;
+      const spx = data.spx;
+      const nq = data.nq;
+      const effNdx = ndx.impliedPrice || ndx.price;
+      const effSpx = spx.impliedPrice || spx.price;
+      const futPct = nq.changePct ?? 0;
+      const thresh = -Math.abs(Number(cfg.futThresh || 1.0));
+      const today = getBjtDateStr(getBjtNow());
+      const cautionEv = EVENTS.find((e) => e.date === today && e.cautionDay);
+
+      let tierId = 't0';
+      let tierLabel = '第 0 档 · 观望区';
+      let cardState = 'state-wait';
+      let actionText = '今日观望（0 元）';
+      let splitText = '仅保留场外每日 200 元零溢价纳指定投';
+      const reasons = [];
+
+      if (effNdx >= 28080) {
+        tierId = 'right';
+        tierLabel = '右侧确认档 · 年线上方';
+        cardState = 'state-buy';
+        actionText = '进入 200 日年线观察区';
+        splitText = `若 12-10 后连续 2 日站稳，分 2 次补齐剩余子弹（纳指 50% + 标普 50%）`;
+        reasons.push(`等效纳指 100 位于 ${fmtNum(effNdx)}，已站上 200 日年线（${fmtNum(ndx.ma200 || 28080)}）。`);
+      } else if (effNdx >= 26400) {
+        tierId = 't0';
+        tierLabel = '第 0 档 · 观望区';
+        cardState = 'state-wait';
+        actionText = '今日观望（不动手）';
+        splitText = '保留南向通子弹，只做场外每日 200 元定投';
+        reasons.push(`等效纳指 100 位于 ${fmtNum(effNdx)}（高于 26,400），处于箱体中上沿与年线压制之间。`);
+        reasons.push(`纳指期货当前 ${fmtPct(futPct)}，此位置追入性价比不够高。`);
+      } else if (effNdx >= 25500) {
+        tierId = 't1';
+        tierLabel = '第 1 档 · 缺口回踩区';
+        if (futPct <= thresh) {
+          cardState = 'state-buy';
+          const amt = cfg.unit;
+          actionText = `触发第 1 档 → 买入 1 份（${fmtRmb(amt)} 元）`;
+          splitText = `建议配比：纳指 100 买 ${fmtRmb(amt * 0.5)} 元 + 标普 500 买 ${fmtRmb(amt * 0.5)} 元`;
+          reasons.push(`等效纳指 100（${fmtNum(effNdx)}）落入第 1 档，且纳指期货跌 ${fmtPct(futPct)} 触发阈值（${thresh.toFixed(1)}%）。`);
+        } else {
+          cardState = 'state-wait';
+          actionText = '处于第 1 档，但期货未达跌幅阈值 → 暂观望';
+          splitText = `需纳指期货跌超 ${thresh.toFixed(1)}% 才触发 1 份买入（当前 ${fmtPct(futPct)}）`;
+          reasons.push(`点位已进入第 1 档（${fmtNum(effNdx)}），但白天期货跌幅不足，不急着抢跑。`);
+        }
+      } else if (effNdx >= 24910) {
+        tierId = 't2';
+        tierLabel = '第 2 档 · W 底核心区';
+        if (futPct < 0) {
+          cardState = 'state-buy';
+          const amt = futPct <= -1.5 ? cfg.unit * 2 : cfg.unit;
+          const cnt = futPct <= -1.5 ? '2 份' : '1 份';
+          actionText = `触发第 2 档 → 买入 ${cnt}（${fmtRmb(amt)} 元）`;
+          splitText = `建议配比：纳指 100 买 ${fmtRmb(amt * 0.6)} 元 + 标普 500 买 ${fmtRmb(amt * 0.4)} 元`;
+          reasons.push(`等效纳指 100（${fmtNum(effNdx)}）逼近 11-20 / 11-25 机构铁底（24,910 至 25,030），性价比极高。`);
+        } else {
+          cardState = 'state-warn';
+          actionText = '处于第 2 档前低附近，期货翻红 → 可轻仓 1 份或等回踩';
+          splitText = `若 13:50 前转跌，按纳指 60% + 标普 40% 执行 1 份（${fmtRmb(cfg.unit)} 元）`;
+          reasons.push(`点位已到 W 底核心区（${fmtNum(effNdx)}），但白天期货为正（${fmtPct(futPct)}），注意摆动定价不追涨。`);
+        }
+      } else {
+        tierId = 't3';
+        tierLabel = '第 3 档 · 恐慌黄金坑';
+        cardState = 'state-buy';
+        const amt = cfg.unit * 2;
+        actionText = `触发第 3 档黄金坑 → 加倍买 2 至 3 份（${fmtRmb(amt)} 元起）`;
+        splitText = `建议配比：纳指 100 买 ${fmtRmb(amt * 0.7)} 元 + 标普 500 买 ${fmtRmb(amt * 0.3)} 元`;
+        reasons.push(`等效纳指 100（${fmtNum(effNdx)}）已跌破 24,910 前低进入恐慌深蹲区，中线赔率极高。`);
+      }
+
+      if (cautionEv) {
+        cardState = 'state-warn';
+        reasons.unshift(`特别提醒（${cautionEv.title}）：${cautionEv.desc}`);
+      }
+
+      reasons.push(`当前标普 500 等效点位约 ${fmtNum(effSpx)}（距 10 月高点 ${fmtPct(spx.drawdownPct)}），10 年美债收益率 ${fmtNum(data.tnx.price, 3)}%。`);
+
+      const card = document.getElementById('signalCard');
+      card.className = `card signal-card ${cardState}`;
+      const badge = document.getElementById('tierBadge');
+      badge.className = `pill ${cardState === 'state-buy' ? 'up' : cardState === 'state-warn' ? 'warn' : ''}`;
+      badge.textContent = tierLabel;
+      document.getElementById('signalAction').textContent = actionText;
+      document.getElementById('signalSplit').textContent = splitText;
+      document.getElementById('signalReasons').innerHTML = reasons.map((r) => `<li>${r}</li>`).join('');
+
+      renderTierTable(tierId);
+    }
+
+    function setChg(elId, pct, rawChg, suffix = '') {
+      const el = document.getElementById(elId);
+      if (pct === null || pct === undefined) {
+        el.textContent = '--';
+        el.className = 'q-chg num';
+        return;
+      }
+      el.className = `q-chg num ${pct >= 0 ? 'up-txt' : 'down-txt'}`;
+      const sign = rawChg > 0 ? '+' : '';
+      el.textContent = `${fmtPct(pct)}${rawChg !== undefined ? ` (${sign}${rawChg}${suffix})` : ''}`;
+    }
+
+    async function fetchMarket(fresh = false) {
+      const btn = document.getElementById('refreshBtn');
+      btn.textContent = '刷新中...';
+      btn.disabled = true;
+      try {
+        const res = await fetch(`/api/market${fresh ? '?fresh=1' : ''}`);
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || '拉取失败');
+        const d = json.data;
+        latestMarket = d;
+
+        // NDX
+        document.getElementById('ndxPrice').textContent = fmtNum(d.ndx.price);
+        setChg('ndxChg', d.ndx.changePct, d.ndx.change);
+        document.getElementById('ndxMa200').textContent = fmtNum(d.ndx.ma200, 0);
+        document.getElementById('ndxVsMa').textContent = fmtPct(d.ndx.vsMa200Pct);
+        document.getElementById('ndxAth').textContent = fmtNum(d.ndx.athClose, 0);
+        const ndxDd = document.getElementById('ndxDdBadge');
+        ndxDd.textContent = `回撤 ${fmtPct(d.ndx.drawdownPct)}`;
+        ndxDd.className = `pill ${d.ndx.drawdownPct <= -15 ? 'down' : 'warn'}`;
+        drawSparkline('ndxSpark', d.ndx.sparkline);
+
+        // SPX
+        document.getElementById('spxPrice').textContent = fmtNum(d.spx.price);
+        setChg('spxChg', d.spx.changePct, d.spx.change);
+        document.getElementById('spxMa200').textContent = fmtNum(d.spx.ma200, 0);
+        document.getElementById('spxVsMa').textContent = fmtPct(d.spx.vsMa200Pct);
+        document.getElementById('spxAth').textContent = fmtNum(d.spx.athClose, 0);
+        const spxDd = document.getElementById('spxDdBadge');
+        spxDd.textContent = `回撤 ${fmtPct(d.spx.drawdownPct)}`;
+        spxDd.className = `pill ${d.spx.drawdownPct <= -10 ? 'down' : 'warn'}`;
+        drawSparkline('spxSpark', d.spx.sparkline);
+
+        // NQ=F
+        document.getElementById('nqPrice').textContent = fmtNum(d.nq.price);
+        setChg('nqChg', d.nq.changePct, d.nq.change);
+        document.getElementById('impliedNdx').textContent = fmtNum(d.ndx.impliedPrice);
+        document.getElementById('nqPrev').textContent = fmtNum(d.nq.prevClose);
+
+        // ES=F
+        document.getElementById('esPrice').textContent = fmtNum(d.es.price);
+        setChg('esChg', d.es.changePct, d.es.change);
+        document.getElementById('impliedSpx').textContent = fmtNum(d.spx.impliedPrice);
+        document.getElementById('esPrev').textContent = fmtNum(d.es.prevClose);
+
+        // TNX
+        document.getElementById('tnxPrice').textContent = `${fmtNum(d.tnx.price, 3)}%`;
+        setChg('tnxChg', d.tnx.changePct, d.tnx.change);
+
+        // CNH
+        document.getElementById('cnhPrice').textContent = fmtNum(d.cnh.price, 4);
+        setChg('cnhChg', d.cnh.changePct, d.cnh.change);
+
+        const ts = new Date(json.updatedAt);
+        const bjtTs = new Date(ts.getTime() + (ts.getTimezoneOffset() + 480) * 60000);
+        document.getElementById('updateTime').textContent =
+          `更新于 ${String(bjtTs.getHours()).padStart(2, '0')}:${String(bjtTs.getMinutes()).padStart(2, '0')}:${String(bjtTs.getSeconds()).padStart(2, '0')}`;
+
+        evaluateSignal(d);
+      } catch (err) {
+        document.getElementById('updateTime').textContent = `拉取异常：${err.message}`;
+        document.getElementById('signalAction').textContent = '行情接口暂时不可用，请点击刷新重试';
+      } finally {
+        btn.textContent = '刷新行情';
+        btn.disabled = false;
+      }
+    }
+
+    // Theme switching (auto -> light -> dark)
+    const themeModes = ['auto', 'light', 'dark'];
+    const themeLabels = { auto: '主题：自动', light: '主题：浅色', dark: '主题：深色' };
+    let currentTheme = localStorage.getItem(THEME_KEY) || 'auto';
+
+    function applyTheme() {
+      if (currentTheme === 'auto') {
+        document.documentElement.removeAttribute('data-theme');
+      } else {
+        document.documentElement.setAttribute('data-theme', currentTheme);
+      }
+      document.getElementById('themeBtn').textContent = themeLabels[currentTheme];
+    }
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const idx = (themeModes.indexOf(currentTheme) + 1) % themeModes.length;
+      currentTheme = themeModes[idx];
+      localStorage.setItem(THEME_KEY, currentTheme);
+      applyTheme();
+    });
+
+    // Budget modal & quick buttons
+    document.getElementById('addOneBtn').addEventListener('click', () => {
+      cfg.used = Math.min(cfg.total * 2, cfg.used + cfg.unit);
+      saveCfg();
+    });
+
+    document.getElementById('subOneBtn').addEventListener('click', () => {
+      cfg.used = Math.max(0, cfg.used - cfg.unit);
+      saveCfg();
+    });
+
+    const modal = document.getElementById('budgetModal');
+    document.getElementById('openBudgetBtn').addEventListener('click', () => {
+      document.getElementById('inTotal').value = cfg.total;
+      document.getElementById('inUnit').value = cfg.unit;
+      document.getElementById('inUsed').value = cfg.used;
+      document.getElementById('inFutThresh').value = cfg.futThresh;
+      modal.classList.add('open');
+    });
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+
+    document.getElementById('saveBudgetBtn').addEventListener('click', () => {
+      cfg.total = Math.max(1000, Number(document.getElementById('inTotal').value) || 100000);
+      cfg.unit = Math.max(1000, Number(document.getElementById('inUnit').value) || 10000);
+      cfg.used = Math.max(0, Number(document.getElementById('inUsed').value) || 0);
+      cfg.futThresh = Math.max(0.2, Math.min(5, Number(document.getElementById('inFutThresh').value) || 1.0));
+      modal.classList.remove('open');
+      saveCfg();
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', () => fetchMarket(true));
+
+    // Init
+    applyTheme();
+    renderBudget();
+    renderEvents();
+    renderTierTable('t0');
+    updateClockAndCutoff();
+    setInterval(updateClockAndCutoff, 1000);
+    fetchMarket(false);
+    setInterval(() => fetchMarket(false), 60000);
+  </script>
+</body>
+</html>
