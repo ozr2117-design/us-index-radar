@@ -116,6 +116,35 @@ function parseIntradayQuote(result, digits = 2) {
   };
 }
 
+function computeImpliedSpot(spot, spotRaw, fut, futRaw, nowSec = Math.floor(Date.now() / 1000)) {
+  if (spot.price === null) return null;
+  if (fut.changePct === null || fut.changePct === undefined) return spot.price;
+
+  const spotReg = spotRaw?.meta?.currentTradingPeriod?.regular;
+  const futReg = futRaw?.meta?.currentTradingPeriod?.regular;
+
+  if (spotReg) {
+    // 1. US regular trading session: spot index is live, never double-count futures move
+    if (nowSec >= spotReg.start && nowSec <= spotReg.end) {
+      return spot.price;
+    }
+
+    // 2. After US regular close while futures are still on the same settlement day
+    if (nowSec > spotReg.end && futReg && futReg.start < spotReg.end) {
+      // Weekend / holiday after futures also closed: keep official spot close
+      if (nowSec > futReg.end) {
+        return spot.price;
+      }
+      // Post-close 16:00-17:59 ET before CME rollover: futures changePct is vs previous day
+      const base = spot.prevClose || spot.price;
+      return Number((base * (1 + fut.changePct / 100)).toFixed(2));
+    }
+  }
+
+  // 3. US market closed and futures on new session (e.g. Asia daytime 09:00-14:00 BJT or pre-market)
+  return Number((spot.price * (1 + fut.changePct / 100)).toFixed(2));
+}
+
 export async function onRequestGet(context) {
   const cache = caches.default;
   const cacheKey = new Request(context.request.url, context.request);
@@ -146,13 +175,10 @@ export async function onRequestGet(context) {
     const tnx = parseIntradayQuote(tnxRaw, 3);
     const cnh = parseIntradayQuote(cnhRaw, 4);
 
-    // Implied live spot level using futures intraday move
-    const impliedNdx = (ndx.price && nq.changePct !== null)
-      ? Number((ndx.price * (1 + nq.changePct / 100)).toFixed(2))
-      : ndx.price;
-    const impliedSpx = (spx.price && es.changePct !== null)
-      ? Number((spx.price * (1 + es.changePct / 100)).toFixed(2))
-      : spx.price;
+    // Implied live spot level (avoids double-counting futures move during US regular hours)
+    const nowSec = Math.floor(Date.now() / 1000);
+    const impliedNdx = computeImpliedSpot(ndx, ndxRaw, nq, nqRaw, nowSec);
+    const impliedSpx = computeImpliedSpot(spx, spxRaw, es, esRaw, nowSec);
 
     const payload = {
       ok: true,
