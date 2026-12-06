@@ -642,7 +642,7 @@
       </div>
       <div class="status-left">
         <span id="tradingDayBadge" class="pill">检查港美营业日...</span>
-        <span class="pill accent">场外每日 200 元纳指：照常</span>
+        <span class="pill accent">场外免税日定投：照常</span>
       </div>
     </div>
 
@@ -908,7 +908,7 @@
         ndxText: '26,400 至 28,080',
         spxText: '7,150 至 7,350',
         cond: '无论白天期货微涨还是微跌',
-        action: '不动手（0 份），仅保留场外 200 元定投',
+        action: '不动手（0 份），仅保留场外免税日定投',
         why: '箱体中上沿 + 套牢盘密集区，向上紧贴年线压制，向下有回踩风险，赔率一般。',
       },
       {
@@ -1150,7 +1150,7 @@
       let tierLabel = '第 0 档 · 观望区';
       let cardState = 'state-wait';
       let actionText = '今日观望（0 元）';
-      let splitText = '仅保留场外每日 200 元零溢价纳指定投';
+      let splitText = '仅保留场外免税日定投';
       const reasons = [];
 
       if (effNdx >= 28080) {
@@ -1165,7 +1165,7 @@
         tierLabel = '第 0 档 · 观望区';
         cardState = 'state-wait';
         actionText = '今日观望（不动手）';
-        splitText = '保留南向通子弹，只做场外每日 200 元定投';
+        splitText = '保留南向通子弹，只做场外免税日定投';
         reasons.push(`等效纳指 100 位于 ${fmtNum(effNdx)}（高于 26,400），处于箱体中上沿与年线压制之间。`);
         reasons.push(`纳指期货当前 ${fmtPct(futPct)}，此位置追入性价比不够高。`);
       } else if (effNdx >= 25500) {
