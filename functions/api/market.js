@@ -122,6 +122,8 @@ function computeImpliedSpot(spot, spotRaw, fut, futRaw, nowSec = Math.floor(Date
 
   const spotReg = spotRaw?.meta?.currentTradingPeriod?.regular;
   const futReg = futRaw?.meta?.currentTradingPeriod?.regular;
+  const spotTradeSec = spot.lastTradeTime ? Math.floor(spot.lastTradeTime / 1000) : null;
+  const futTradeSec = fut.lastTradeTime ? Math.floor(fut.lastTradeTime / 1000) : null;
 
   if (spotReg) {
     // 1. US regular trading session: spot index is live, never double-count futures move
@@ -129,19 +131,26 @@ function computeImpliedSpot(spot, spotRaw, fut, futRaw, nowSec = Math.floor(Date
       return spot.price;
     }
 
-    // 2. After US regular close while futures are still on the same settlement day
-    if (nowSec > spotReg.end && futReg && futReg.start < spotReg.end) {
-      // Weekend / holiday after futures also closed: keep official spot close
-      if (nowSec > futReg.end) {
+    // 2. Futures last trade is still from the same settlement day (before CME 18:00 ET rollover,
+    //    i.e. within 2 hours after US cash close). Protects against Yahoo rolling futReg early on Sunday.
+    const cmeRolloverSec = spotReg.end + 7200;
+    if (futTradeSec && futTradeSec < cmeRolloverSec) {
+      // Weekend / holiday / after CME closed with no new-session trade yet -> keep official spot close
+      if (nowSec >= cmeRolloverSec || (futReg && nowSec > futReg.end)) {
         return spot.price;
       }
-      // Post-close 16:00-17:59 ET before CME rollover: futures changePct is vs previous day
+      // Live post-close window (16:00-17:59 ET) before CME rollover: futures changePct is vs previous day
       const base = spot.prevClose || spot.price;
       return Number((base * (1 + fut.changePct / 100)).toFixed(2));
     }
   }
 
-  // 3. US market closed and futures on new session (e.g. Asia daytime 09:00-14:00 BJT or pre-market)
+  // Fallback physical trade-time guard when spotReg is absent
+  if (spotTradeSec && futTradeSec && futTradeSec <= spotTradeSec) {
+    return spot.price;
+  }
+
+  // 3. US market closed and futures have real trades on the new session (e.g. Asia daytime 09:00-14:00 BJT)
   return Number((spot.price * (1 + fut.changePct / 100)).toFixed(2));
 }
 
