@@ -131,8 +131,16 @@ function computeImpliedSpot(spot, spotRaw, fut, futRaw, nowSec = Math.floor(Date
       return spot.price;
     }
 
-    // 2. Futures last trade is still from the same settlement day (before CME 18:00 ET rollover,
-    //    i.e. within 2 hours after US cash close). Protects against Yahoo rolling futReg early on Sunday.
+    // 2. Yahoo has rolled spotReg forward to the upcoming session (e.g. after 00:00 ET / 13:00 BJT winter
+    //    or Sunday daytime). spot.price is the official close of the last completed session — never use prevClose.
+    if (nowSec < spotReg.start) {
+      if (spotTradeSec && futTradeSec && futTradeSec <= spotTradeSec + 2700) {
+        return spot.price;
+      }
+      return Number((spot.price * (1 + fut.changePct / 100)).toFixed(2));
+    }
+
+    // 3. After US cash close on the same session day (nowSec > spotReg.end, i.e. 16:00-23:59 ET)
     const cmeRolloverSec = spotReg.end + 7200;
     if (futTradeSec && futTradeSec < cmeRolloverSec) {
       // Weekend / holiday / after CME closed with no new-session trade yet -> keep official spot close
@@ -146,11 +154,11 @@ function computeImpliedSpot(spot, spotRaw, fut, futRaw, nowSec = Math.floor(Date
   }
 
   // Fallback physical trade-time guard when spotReg is absent
-  if (spotTradeSec && futTradeSec && futTradeSec <= spotTradeSec) {
+  if (spotTradeSec && futTradeSec && futTradeSec <= spotTradeSec + 2700) {
     return spot.price;
   }
 
-  // 3. US market closed and futures have real trades on the new session (e.g. Asia daytime 09:00-14:00 BJT)
+  // 4. US market closed and futures have real trades on the new session (e.g. 18:00-23:59 ET / 07:00-12:59 BJT)
   return Number((spot.price * (1 + fut.changePct / 100)).toFixed(2));
 }
 
