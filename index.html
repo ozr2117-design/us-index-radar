@@ -77,9 +77,14 @@
     }
 
     .wrap {
-      max-width: 1120px;
+      width: 100%;
+      max-width: none;
       margin: 0 auto;
-      padding: 18px 16px 48px;
+      padding: 18px 28px 48px;
+    }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 14px 14px 40px; }
     }
 
     .num {
@@ -205,12 +210,12 @@
     /* Hero Decision Card */
     .hero-grid {
       display: grid;
-      grid-template-columns: 1.55fr 1fr;
+      grid-template-columns: 1.65fr 1fr;
       gap: 14px;
       margin-bottom: 16px;
     }
 
-    @media (max-width: 820px) {
+    @media (max-width: 960px) {
       .hero-grid { grid-template-columns: 1fr; }
     }
 
@@ -359,7 +364,7 @@
 
     .quotes-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 12px;
     }
 
@@ -368,6 +373,10 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 12px;
       margin-top: 12px;
+    }
+
+    @media (max-width: 1240px) {
+      .quotes-grid { grid-template-columns: repeat(2, 1fr); }
     }
 
     @media (max-width: 900px) {
