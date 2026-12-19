@@ -359,16 +359,99 @@
 
     .quotes-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 12px;
     }
 
-    @media (max-width: 900px) {
-      .quotes-grid { grid-template-columns: repeat(2, 1fr); }
+    .macro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 12px;
     }
 
-    @media (max-width: 560px) {
-      .quotes-grid { grid-template-columns: 1fr; }
+    @media (max-width: 900px) {
+      .macro-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 600px) {
+      .quotes-grid, .macro-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Drawdown Thermometer */
+    .dd-meter {
+      margin-top: 4px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .dd-meter-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dd-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        rgba(21, 128, 61, 0.25) 0%,
+        rgba(21, 128, 61, 0.25) 33.3%,
+        rgba(108, 105, 98, 0.24) 33.3%,
+        rgba(108, 105, 98, 0.24) 50%,
+        rgba(180, 83, 9, 0.30) 50%,
+        rgba(180, 83, 9, 0.30) 66.6%,
+        rgba(220, 38, 38, 0.32) 66.6%,
+        rgba(220, 38, 38, 0.32) 83.3%,
+        rgba(153, 27, 27, 0.45) 83.3%,
+        rgba(153, 27, 27, 0.45) 100%
+      );
+      border: 1px solid var(--border);
+    }
+
+    .dd-marker {
+      position: absolute;
+      top: 50%;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--surface);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+      transform: translate(-50%, -50%);
+      transition: left 0.3s ease;
+    }
+
+    .dd-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    .cooldown-note {
+      font-size: 12px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+
+    .cooldown-note.cooling {
+      background: var(--warn-bg);
+      border-color: rgba(180, 83, 9, 0.25);
+      color: var(--warn);
     }
 
     .q-card {
@@ -660,6 +743,23 @@
         <ul id="signalReasons" class="signal-reasons">
           <li>首次加载约需 1 至 2 秒，随后边缘缓存 45 秒自动更新。</li>
         </ul>
+        <div class="dd-meter">
+          <div class="dd-meter-head">
+            <span>纳指 100 等效回撤水位（锚定近 5 年高点）</span>
+            <strong id="ddMeterLabel" class="num">--</strong>
+          </div>
+          <div class="dd-track">
+            <div id="ddMarker" class="dd-marker" style="left: 0%"></div>
+          </div>
+          <div class="dd-ticks num">
+            <span>0% 多头</span>
+            <span>-10% 震荡</span>
+            <span>-15% 1档</span>
+            <span>-20% 2档</span>
+            <span>-25% 3档</span>
+            <span>-30%+</span>
+          </div>
+        </div>
       </div>
 
       <div class="card">
@@ -684,7 +784,8 @@
         <div class="progress-track">
           <div id="budgetBar" class="progress-fill" style="width: 0%"></div>
         </div>
-        <div id="budgetNote" class="budget-note">建议 12 月 10 日 FOMC 点阵图落地前，最多使用 50% 预算。</div>
+        <div id="budgetNote" class="budget-note">第 1 档建议上限 2 至 3 份，主力弹药留给 -20% 以下深坑。</div>
+        <div id="cooldownNote" class="cooldown-note">尚无加仓记录 · 纪律：同档位两次加仓间隔满 5 个交易日或回撤加深 3%。</div>
         <div class="budget-actions">
           <button class="btn btn-primary" id="addOneBtn" type="button">+ 记已投 1 份</button>
           <button class="btn" id="subOneBtn" type="button">- 撤回 1 份</button>
@@ -694,7 +795,7 @@
 
     <!-- Market Quotes Grid -->
     <div class="section-title">
-      <span>核心行情监控（现货 + 期货 + 宏观风向标）</span>
+      <span>核心行情监控（现货 + 期货 + 情绪与宏观风向标）</span>
       <span class="hint">每 60 秒自动刷新 · 绿色上涨 / 红色下跌</span>
     </div>
     <div class="quotes-grid">
@@ -714,7 +815,7 @@
         <svg id="ndxSpark" class="spark" viewBox="0 0 220 30" preserveAspectRatio="none"></svg>
         <div class="q-meta num">
           <span>200日线 <strong id="ndxMa200">--</strong> (<span id="ndxVsMa">--</span>)</span>
-          <span>10月高点 <strong id="ndxAth">31,225</strong></span>
+          <span><span id="ndxAthLabel">5年高点</span> <strong id="ndxAth">31,225</strong></span>
         </div>
       </div>
 
@@ -734,7 +835,7 @@
         <svg id="spxSpark" class="spark" viewBox="0 0 220 30" preserveAspectRatio="none"></svg>
         <div class="q-meta num">
           <span>200日线 <strong id="spxMa200">--</strong> (<span id="spxVsMa">--</span>)</span>
-          <span>10月高点 <strong id="spxAth">7,819</strong></span>
+          <span><span id="spxAthLabel">5年高点</span> <strong id="spxAth">7,819</strong></span>
         </div>
       </div>
 
@@ -745,7 +846,7 @@
             <div class="q-name">纳指 100 期货（核心触发器）</div>
             <div class="q-sym">NQ=F · 13:30 至 14:00 重点看此项</div>
           </div>
-          <span id="nqTriggerBadge" class="pill accent">触发阈值 -1.0%</span>
+          <span id="nqTriggerBadge" class="pill accent">1档阈值 -1.2%</span>
         </div>
         <div class="q-price-row">
           <div id="nqPrice" class="q-price num">--</div>
@@ -773,6 +874,26 @@
         <div class="q-meta num">
           <span>推算等效 SPX <strong id="impliedSpx">--</strong></span>
           <span>前结 <span id="esPrev">--</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="macro-grid">
+      <!-- VIX -->
+      <div class="q-card">
+        <div class="q-top">
+          <div>
+            <div class="q-name">华尔街恐慌指数</div>
+            <div class="q-sym">^VIX · 区分普通阴跌与真恐慌</div>
+          </div>
+          <span id="vixBadge" class="pill">情绪锚</span>
+        </div>
+        <div class="q-price-row">
+          <div id="vixPrice" class="q-price num">--</div>
+          <div id="vixChg" class="q-chg num">--</div>
+        </div>
+        <div class="q-meta">
+          <span id="vixDesc">小于 20 为常规波动；22 至 29 焦虑升温；30 以上为恐慌共振。</span>
         </div>
       </div>
 
@@ -815,19 +936,19 @@
 
     <!-- 5-Tier Operation Matrix -->
     <div class="section-title">
-      <span>南向通 5 档点位操作总表（自动高亮当前等效点位所在档）</span>
-      <span class="hint">以推算等效 NDX 点位自动匹配</span>
+      <span>南向通动态 5 档操作总表（自动按近 5 年高点回撤换算点位）</span>
+      <span class="hint">以等效 NDX 回撤百分比自动匹配</span>
     </div>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
             <th>档位</th>
-            <th>纳指 100 (NDX)</th>
-            <th>标普 500 (SPX)</th>
+            <th>纳指 100 动态区间</th>
+            <th>标普 500 参考区间</th>
             <th>13:30 至 14:00 触发条件</th>
             <th>执行份数与配比</th>
-            <th>为什么观察这个点位</th>
+            <th>为什么这样定纪律</th>
           </tr>
         </thead>
         <tbody id="tierTableBody"></tbody>
@@ -853,7 +974,7 @@
           <li><strong>截单与成交价</strong>：券商 14:00 前下单，按<strong>当晚美股收盘净值</strong>确认；14:00 后顺延至下一个双边交易日。</li>
           <li><strong>港美双边营业日</strong>：必须港交所与美股同时开市才算交易日，任一方休市则顺延。</li>
           <li><strong>摆动定价彩蛋（P68）</strong>：大跌引发大额净赎回时净值可向下微调最多 2%，逢大跌申购反而能占便宜；切忌大涨追高。</li>
-          <li><strong>费率与到账</strong>：当前券商 0 认购费、0 赎回费；年管理+托管行政费约 0.95%（远低于场内 15% 至 20% 溢价）；赎回约 T+7 营业日到账，请用半年以上闲钱。</li>
+          <li><strong>费率与到账</strong>：当前券商 0 认购费、0 赎回费；年管理+托管行政费约 0.95%（零溢价，不受场内高溢价干扰）；赎回约 T+7 营业日到账，请用半年以上闲钱。</li>
         </ul>
       </div>
     </div>
@@ -881,10 +1002,15 @@
         <input id="inUsed" type="number" step="1000" min="0" />
       </div>
       <div class="field">
-        <label for="inFutThresh">第 1 档期货跌幅触发线（%，填正数如 1.0）</label>
-        <input id="inFutThresh" type="number" step="0.1" min="0.2" max="5" />
+        <label for="inFutThresh">第 1 档期货急跌触发线（%，填正数如 1.2）</label>
+        <input id="inFutThresh" type="number" step="0.1" min="0.5" max="5" />
+      </div>
+      <div class="field">
+        <label for="inLastBuyDate">上次南向通加仓日期（可选，用于 5 个交易日冷却提醒）</label>
+        <input id="inLastBuyDate" type="date" />
       </div>
       <div class="modal-foot">
+        <button class="btn" id="clearCooldownBtn" type="button">清空冷却记录</button>
         <button class="btn" id="closeModalBtn" type="button">取消</button>
         <button class="btn btn-primary" id="saveBudgetBtn" type="button">保存</button>
       </div>
@@ -892,83 +1018,205 @@
   </div>
 
   <script>
-    const TIERS = [
-      {
-        id: 'right',
-        name: '右侧确认档',
-        ndxText: '站稳 28,080 上方',
-        spxText: '站稳 7,350 上方',
-        cond: '12-10 点阵图落地后，连续 2 日收盘站稳 200 日年线',
-        action: '剩余预算分 2 次补齐（纳指 50% + 标普 50%）',
-        why: '200 日年线是牛熊分界线，站稳说明空头排列瓦解、趋势彻底修复，用确定性换时间成本。',
-      },
-      {
-        id: 't0',
-        name: '第 0 档 · 观望区',
-        ndxText: '26,400 至 28,080',
-        spxText: '7,150 至 7,350',
-        cond: '无论白天期货微涨还是微跌',
-        action: '不动手（0 份），仅保留场外免税日定投',
-        why: '箱体中上沿 + 套牢盘密集区，向上紧贴年线压制，向下有回踩风险，赔率一般。',
-      },
-      {
-        id: 't1',
-        name: '第 1 档 · 缺口回踩区',
-        ndxText: '25,500 至 26,399',
-        spxText: '7,037 至 7,149',
-        cond: '落入该区间且 13:30 至 14:00 纳指期货跌超阈值（默认 -1.0%）',
-        action: '买 1 份（纳指 50% + 标普 50%）',
-        why: '回补周一跳空缺口 + 标普距 10 月高点刚好 -10% 标准回调线，用期货跌幅过滤专抓情绪回踩。',
-      },
-      {
-        id: 't2',
-        name: '第 2 档 · W 底核心区',
-        ndxText: '24,910 至 25,499',
-        spxText: '6,880 至 7,036',
-        cond: '落入该区间且期货下跌（微跌即可触发）',
-        action: '买 1 至 2 份（纳指 60% + 标普 40%）',
-        why: '11-20 与 11-25 两次超级利空都未砸穿的机构铁底，重合 NDX -20% 熊市线，高性价比 W 底右脚。',
-      },
-      {
-        id: 't3',
-        name: '第 3 档 · 恐慌黄金坑',
-        ndxText: '24,909 以下（22,840 至 24,500）',
-        spxText: '6,879 以下（6,317 至 6,800）',
-        cond: '点阵图或重大利空砸穿 24,910 前低引发恐慌盘',
-        action: '加倍买 2 至 3 份（纳指 70% + 标普 30%）',
-        why: '对应 NDX -25% 深蹲位至 2026-03-30 春季大底，历史 2018/2025 终极恐慌坑区间，中线赔率极高。',
-      },
-    ];
+    const DEFAULT_NDX_ATH = 31224.69;
+    const DEFAULT_SPX_ATH = 7818.93;
 
+    function buildTiers(ndxAth = DEFAULT_NDX_ATH, spxAth = DEFAULT_SPX_ATH, futThresh = 1.2) {
+      const pN = (pct) => fmtNum(ndxAth * (1 + pct / 100), 0);
+      const pS = (pct) => fmtNum(spxAth * (1 + pct / 100), 0);
+      return [
+        {
+          id: 'bull',
+          name: '多头区',
+          ndxText: `0% 至 -10%（约 ${pN(-10)} 以上且在年线上方）`,
+          spxText: `0% 至 -6%（约 ${pS(-6)} 以上）`,
+          cond: '无论期货涨跌',
+          action: '不动手（0 份），仅保留场外免税日定投',
+          why: '日常免税定投已在车上，绝不拿跨境通道在多头高位追涨，留存南向通子弹继续生息。',
+        },
+        {
+          id: 't0',
+          name: '第 0 档 · 常规震荡区',
+          ndxText: `-10% 至 -15%（约 ${pN(-15)} 至 ${pN(-10)}）`,
+          spxText: `-6% 至 -10%（约 ${pS(-10)} 至 ${pS(-6)}）`,
+          cond: '无论期货涨跌（或浅幅回撤位于年线下方）',
+          action: '不动手（0 份），仅保留场外免税日定投',
+          why: '纳指常规中级回调区间，全部交给内地免税定投稳稳收集筹码，避免提前打光南向通弹药。',
+        },
+        {
+          id: 't1',
+          name: '第 1 档 · 深度拉锯区',
+          ndxText: `-15% 至 -20%（约 ${pN(-20)} 至 ${pN(-15)}）`,
+          spxText: `-10% 至 -14%（约 ${pS(-14)} 至 ${pS(-10)}）`,
+          cond: `期货急跌超 -${Number(futThresh).toFixed(1)}%，或 VIX >= 22 且期货跌超 -0.8%`,
+          action: '轻仓试探 1 份（标普 50% + 纳指 50%），本档建议封顶 2 至 3 份',
+          why: '既避免浅熊错失急跌便宜筹码，又以份额上限锁死主力重炮；50/50 配比顺手降低组合波动。',
+        },
+        {
+          id: 't2',
+          name: '第 2 档 · 熊市狙击区',
+          ndxText: `-20% 至 -25%（约 ${pN(-25)} 至 ${pN(-20)}）`,
+          spxText: `-14% 至 -18%（约 ${pS(-18)} 至 ${pS(-14)}）`,
+          cond: '落入该区间且期货跌超 -0.5%（若 VIX >= 25 共振更强）',
+          action: '主力出手 1 至 2 份（标普 50% + 纳指 50%）',
+          why: '进入技术性熊市与历史高赔率区，用期货下跌避开摆动定价追高，发挥南向通不限额优势。',
+        },
+        {
+          id: 't3',
+          name: '第 3 档 · 恐慌黄金坑',
+          ndxText: `深于 -25%（约 ${pN(-25)} 以下）`,
+          spxText: `深于 -18%（约 ${pS(-18)} 以下）`,
+          cond: '恐慌杀跌（期货为负或 VIX >= 30）',
+          action: '重手加倍 2 至 3 份（纳指 60% + 标普 40%）',
+          why: '危机级流动性错杀区间（对标 2018 / 2020 / 2022 深坑），中长线赔率极高；遵守 5 日分批冷却。',
+        },
+      ];
+    }
+
+    // 2027 官方核心宏观日程（BLS / Federal Reserve 官方公布日期，已按美国冬/夏令时换算北京时间）
     const EVENTS = [
-      { date: '2026-11-27', label: '11-27 周五', title: '美股黑五半日市（次日 02:00 提前收盘）', desc: '假期流动性清淡，原则上观望不动（除非期货暴跌超 -1.5%）。', cautionDay: true },
-      { date: '2026-12-04', label: '12-04 周五 21:30', title: '美国 11 月非农就业报告（NFP）', desc: '当天 14:00 前不盲赌数据，留到 12-07 周一白天看明牌执行。', cautionDay: true },
-      { date: '2026-12-09', label: '12-09 周三', title: 'FOMC 决议前夜（次日凌晨 03:00 摊牌）', desc: '周三下午 14:00 前按兵不动，把主力子弹留给周四看点阵图结果。', cautionDay: true },
-      { date: '2026-12-10', label: '12-10 周四 03:00 / 21:30', title: '美联储 12 月利率决议 + 点阵图 + 11 月 CPI', desc: '全月核心分水岭：上午看点阵图决定 14:00 前动作，同时留一笔子弹防晚间 CPI 洗盘。', cautionDay: false },
-      { date: '2026-12-18', label: '12-18 周五', title: '纳斯达克 100 年度成分与权重调仓生效', desc: '单股权重上限 14%、前五大不超 38.5%，尾盘波动会放大。', cautionDay: false },
+      { date: '2027-01-08', label: '01-08 周五 21:30', title: '美国 12 月非农就业报告（NFP）', desc: '重磅数据夜当天 14:00 前不盲猜，除非触发极端深坑或更严格急跌门槛。', cautionDay: true },
+      { date: '2027-01-13', label: '01-13 周三 21:30', title: '美国 12 月 CPI 通胀数据', desc: '通胀核心验证节点，14:00 前严控节奏，留到次日看明牌。', cautionDay: true },
+      { date: '2027-01-27', label: '01-27 周三（次日 03:00）', title: '美联储 1 月 FOMC 决议前夜', desc: '2027 年首场议息决议将于次日凌晨 03:00 落地，当日 14:00 原则按兵不动。', cautionDay: true },
+      { date: '2027-01-28', label: '01-28 周四 03:00', title: '美联储 1 月利率决议落地', desc: '消化完决议声明与鲍威尔/主席发布会后的明牌交易日。', cautionDay: false },
+      { date: '2027-02-05', label: '02-05 周五 21:30', title: '美国 1 月非农就业报告（叠加港股除夕半日市）', desc: '流动性偏淡叠加非农数据夜，建议静默观望。', cautionDay: true },
+      { date: '2027-02-11', label: '02-11 周四 21:30', title: '美国 1 月 CPI 通胀数据', desc: '年初调价季通胀读数，14:00 前不提前押注。', cautionDay: true },
+      { date: '2027-03-05', label: '03-05 周五 21:30', title: '美国 2 月非农就业报告（NFP）', desc: '数据夜 14:00 前默认观望，等待晚间结果落地。', cautionDay: true },
+      { date: '2027-03-10', label: '03-10 周三 21:30', title: '美国 2 月 CPI 通胀数据', desc: '3 月 FOMC 前最后一份关键通胀报告，严控盲猜。', cautionDay: true },
+      { date: '2027-03-17', label: '03-17 周三（次日 02:00）', title: '美联储 3 月 FOMC + 季度点阵图前夜', desc: '已切换夏令时；季度点阵图易引发剧烈波动，14:00 前保留弹药。', cautionDay: true },
+      { date: '2027-03-18', label: '03-18 周四 02:00', title: '美联储 3 月利率决议 + 点阵图落地', desc: '按最新点阵图与美股市场反馈执行纪律。', cautionDay: false },
+      { date: '2027-04-02', label: '04-02 周五 20:30', title: '美国 3 月非农就业报告（NFP）', desc: '夏令时 20:30 公布，14:00 前不提前下注。', cautionDay: true },
+      { date: '2027-04-13', label: '04-13 周二 20:30', title: '美国 3 月 CPI 通胀数据', desc: '关注通胀黏性与美债收益率反应。', cautionDay: true },
+      { date: '2027-04-28', label: '04-28 周三（次日 02:00）', title: '美联储 4 月 FOMC 决议前夜', desc: '次日凌晨 02:00 公布利率决议，当日 14:00 前谨慎观望。', cautionDay: true },
+      { date: '2027-05-07', label: '05-07 周五 20:30', title: '美国 4 月非农就业报告（NFP）', desc: '重磅就业数据夜，14:00 前按兵不动。', cautionDay: true },
+      { date: '2027-05-12', label: '05-12 周三 20:30', title: '美国 4 月 CPI 通胀数据', desc: '数据夜提高触发门槛，等待明牌。', cautionDay: true },
+      { date: '2027-06-04', label: '06-04 周五 20:30', title: '美国 5 月非农就业报告（NFP）', desc: '6 月议息前最后一份非农报告。', cautionDay: true },
+      { date: '2027-06-10', label: '06-10 周四 02:00 / 20:30', title: '美联储 6 月决议 + 点阵图 + 5 月 CPI', desc: '超级数据日：上午看点阵图，晚间还有 5 月 CPI，注意预留子弹防洗盘。', cautionDay: true },
+      { date: '2027-07-02', label: '07-02 周五 20:30', title: '美国 6 月非农就业报告（NFP）', desc: '叠加美股独立日长周末前夕，流动性偏淡。', cautionDay: true },
+      { date: '2027-07-14', label: '07-14 周三 20:30', title: '美国 6 月 CPI 通胀数据', desc: '数据夜 14:00 前保持克制。', cautionDay: true },
+      { date: '2027-07-28', label: '07-28 周三（次日 02:00）', title: '美联储 7 月 FOMC 决议前夜', desc: '次日凌晨 02:00 决议落地，14:00 前不盲猜。', cautionDay: true },
+      { date: '2027-08-06', label: '08-06 周五 20:30', title: '美国 7 月非农就业报告（NFP）', desc: '夏季清淡期数据夜容易放大波动。', cautionDay: true },
+      { date: '2027-08-11', label: '08-11 周三 20:30', title: '美国 7 月 CPI 通胀数据', desc: '数据夜提高门槛，静待明牌。', cautionDay: true },
+      { date: '2027-09-03', label: '09-03 周五 20:30', title: '美国 8 月非农就业报告（NFP）', desc: '9 月议息前关键就业读数。', cautionDay: true },
+      { date: '2027-09-14', label: '09-14 周二 20:30', title: '美国 8 月 CPI 通胀数据', desc: '次日紧接 FOMC 议息，14:00 前严守观望纪律。', cautionDay: true },
+      { date: '2027-09-15', label: '09-15 周三（次日 02:00）', title: '美联储 9 月 FOMC + 点阵图前夜', desc: '次日 09-16 为香港中秋翌日休市，需等到 09-17 才能执行南向通。', cautionDay: true },
+      { date: '2027-10-14', label: '10-14 周四 20:30', title: '美国 9 月 CPI 通胀数据', desc: '秋季财报季叠加通胀数据，14:00 前不提前博弈。', cautionDay: true },
+      { date: '2027-11-05', label: '11-05 周五 20:30', title: '美国 10 月非农就业报告（NFP）', desc: '数据夜按兵不动。', cautionDay: true },
+      { date: '2027-11-10', label: '11-10 周三 21:30', title: '美国 10 月 CPI 通胀数据', desc: '已恢复冬令时 21:30 公布。', cautionDay: true },
+      { date: '2027-11-17', label: '11-17 周三（次日 03:00）', title: '美联储 11 月 FOMC 决议前夜（年度收官议息）', desc: '2027 年最后一次利率决议会议，14:00 前留足弹药看明牌。', cautionDay: true },
+      { date: '2027-12-03', label: '12-03 周五 21:30', title: '美国 11 月非农就业报告（NFP）', desc: '年末核心就业读数，14:00 前观望。', cautionDay: true },
+      { date: '2027-12-10', label: '12-10 周五 21:30', title: '美国 11 月 CPI 通胀数据', desc: '年末收官通胀读数，按纪律执行。', cautionDay: true },
     ];
 
+    // 2026 年底 + 2027 全年港美官方休市与半日市（NYSE + HKEX）
     const HOLIDAYS = {
-      '2026-11-26': '美股感恩节休市（南向通顺延至下一双边交易日）',
-      '2026-11-27': '美股黑五半日市（港美均开市，算交易日，但流动性清淡）',
+      '2026-12-24': '平安夜港美半日市（流动性清淡，留意券商提前截单）',
       '2026-12-25': '圣诞节港美同休（非交易日）',
-      '2026-12-26': '香港节礼日休市（非双边交易日）',
+      '2026-12-31': '港股除夕半日市（美股正常，留意香港券商截单安排）',
       '2027-01-01': '元旦港美同休（非交易日）',
+      '2027-01-18': '美股马丁路德金纪念日休市（非双边交易日）',
+      '2027-02-05': '港股农历除夕半日市（美股正常，留意截单安排）',
+      '2027-02-08': '香港农历年初三休市（非双边交易日）',
+      '2027-02-09': '香港农历年初四补假休市（非双边交易日）',
+      '2027-02-15': '美股总统日休市（非双边交易日）',
+      '2027-03-26': '耶稣受难日港美同休（非交易日）',
+      '2027-03-29': '香港复活节星期一休市（非双边交易日）',
+      '2027-04-05': '香港清明节休市（非双边交易日）',
+      '2027-05-13': '香港佛诞休市（非双边交易日）',
+      '2027-05-31': '美股阵亡将士纪念日休市（非双边交易日）',
+      '2027-06-09': '香港端午节休市（非双边交易日）',
+      '2027-06-18': '美股六月节补休休市（非双边交易日）',
+      '2027-07-01': '香港回归纪念日休市（非双边交易日）',
+      '2027-07-05': '美股独立日补休休市（非双边交易日）',
+      '2027-09-06': '美股劳工节休市（非双边交易日）',
+      '2027-09-16': '香港中秋节翌日休市（非双边交易日）',
+      '2027-10-01': '香港国庆日休市（非双边交易日）',
+      '2027-10-08': '香港重阳节休市（非双边交易日）',
+      '2027-11-25': '美股感恩节休市（非双边交易日）',
+      '2027-11-26': '美股黑五半日市（港美均开市，流动性清淡）',
+      '2027-12-24': '美股圣诞节补休休市（非双边交易日）',
+      '2027-12-27': '香港圣诞节后补假休市（非双边交易日）',
+      '2027-12-31': '港股除夕半日市（美股正常，留意截单安排）',
     };
 
-    const STORE_KEY = 'us_index_radar_cfg_v1';
+    const STORE_KEY = 'us_index_radar_cfg_v2';
+    const LEGACY_STORE_KEY = 'us_index_radar_cfg_v1';
     const THEME_KEY = 'us_index_radar_theme_v1';
 
     function loadCfg() {
+      const defaults = { total: 100000, unit: 10000, used: 0, futThresh: 1.2, lastBuyDate: '', lastBuyDd: null };
       try {
         const raw = localStorage.getItem(STORE_KEY);
-        if (raw) return { total: 100000, unit: 10000, used: 0, futThresh: 1.0, ...JSON.parse(raw) };
+        if (raw) return { ...defaults, ...JSON.parse(raw) };
+        const legacy = localStorage.getItem(LEGACY_STORE_KEY);
+        if (legacy) {
+          const old = JSON.parse(legacy);
+          return {
+            ...defaults,
+            total: old.total ?? defaults.total,
+            unit: old.unit ?? defaults.unit,
+            used: old.used ?? defaults.used,
+          };
+        }
       } catch {}
-      return { total: 100000, unit: 10000, used: 0, futThresh: 1.0 };
+      return defaults;
     }
 
     let cfg = loadCfg();
     let latestMarket = null;
+
+    function isClosedHoliday(dateStr) {
+      const hol = HOLIDAYS[dateStr];
+      if (!hol) return false;
+      return hol.includes('非交易日') || hol.includes('非双边交易日') || (hol.includes('休市') && !hol.includes('半日市'));
+    }
+
+    function countTradingDaysBetween(startStr, endStr) {
+      if (!startStr || !endStr || startStr >= endStr) return 0;
+      const cur = new Date(`${startStr}T00:00:00+08:00`);
+      const end = new Date(`${endStr}T00:00:00+08:00`);
+      let count = 0;
+      let guard = 0;
+      while (cur < end && guard < 400) {
+        cur.setDate(cur.getDate() + 1);
+        guard++;
+        const dow = cur.getDay();
+        const ds = getBjtDateStr(cur);
+        if (dow !== 0 && dow !== 6 && !isClosedHoliday(ds)) {
+          count++;
+        }
+      }
+      return count;
+    }
+
+    function getCooldownStatus(currentDd) {
+      if (!cfg.lastBuyDate) return { cooling: false, text: '尚无加仓记录 · 纪律：同档位两次加仓间隔满 5 个交易日或回撤加深 3%。' };
+      const today = getBjtDateStr(getBjtNow());
+      const days = countTradingDaysBetween(cfg.lastBuyDate, today);
+      const deeperBy = (typeof cfg.lastBuyDd === 'number' && typeof currentDd === 'number')
+        ? Number((cfg.lastBuyDd - currentDd).toFixed(2))
+        : 0;
+      if (days < 5 && deeperBy < 3) {
+        const remain = 5 - days;
+        return {
+          cooling: true,
+          days,
+          text: `冷却期提醒：上次加仓 ${cfg.lastBuyDate}（已过 ${days} 个交易日），建议再等 ${remain} 个交易日或回撤再深 3% 以上出手。`,
+        };
+      }
+      if (deeperBy >= 3 && days < 5) {
+        return {
+          cooling: false,
+          days,
+          text: `距上次加仓（${cfg.lastBuyDate}）虽不足 5 日，但回撤已加深 ${deeperBy.toFixed(1)}%，冷却豁免。`,
+        };
+      }
+      return {
+        cooling: false,
+        days,
+        text: `距上次加仓（${cfg.lastBuyDate}）已满 ${days} 个交易日，5 日冷却已解除。`,
+      };
+    }
 
     function saveCfg() {
       localStorage.setItem(STORE_KEY, JSON.stringify(cfg));
@@ -1027,7 +1275,7 @@
         return;
       }
 
-      if (hol && hol.includes('非交易日') || (hol && hol.includes('休市') && !hol.includes('半日市'))) {
+      if (isClosedHoliday(dateStr)) {
         dot.className = 'dot warn';
         cutoffEl.textContent = hol;
         dayBadge.className = 'pill warn';
@@ -1037,7 +1285,7 @@
 
       if (hol && hol.includes('半日市')) {
         dayBadge.className = 'pill warn';
-        dayBadge.textContent = '美股半日市 · 流动性偏低';
+        dayBadge.textContent = '半日市 · 流动性偏低';
       } else {
         dayBadge.className = 'pill up';
         dayBadge.textContent = '港美双边营业日';
@@ -1085,21 +1333,25 @@
       document.getElementById('usedVal').textContent = fmtRmb(cfg.used);
       document.getElementById('leftVal').textContent = fmtRmb(left);
       document.getElementById('budgetBar').style.width = `${pct.toFixed(1)}%`;
-      document.getElementById('nqTriggerBadge').textContent = `触发阈值 -${Number(cfg.futThresh).toFixed(1)}%`;
+      document.getElementById('nqTriggerBadge').textContent = `1档阈值 -${Number(cfg.futThresh).toFixed(1)}%`;
 
       const note = document.getElementById('budgetNote');
-      if (pct >= 50 && getBjtDateStr(getBjtNow()) < '2026-12-10') {
-        note.textContent = `已用 ${pct.toFixed(0)}% 预算！12 月 10 日 FOMC 点阵图尚未落地，请严控节奏保留弹药。`;
-      } else {
-        note.textContent = `已用 ${pct.toFixed(0)}%（约 ${(cfg.used / cfg.unit).toFixed(1)} 份），建议 12-10 点阵图前最多用掉 50%。`;
-      }
+      const sharesUsed = cfg.unit > 0 ? (cfg.used / cfg.unit).toFixed(1) : '0.0';
+      const sharesLeft = cfg.unit > 0 ? (left / cfg.unit).toFixed(1) : '0.0';
+      note.textContent = `已用 ${pct.toFixed(0)}%（约 ${sharesUsed} 份，余 ${sharesLeft} 份）；第 1 档建议上限 2 至 3 份，主力留给 -20% 以下。`;
+
+      const curDd = latestMarket?.ndx?.impliedDrawdownPct ?? latestMarket?.ndx?.drawdownPct ?? null;
+      const cd = getCooldownStatus(curDd);
+      const cdEl = document.getElementById('cooldownNote');
+      cdEl.textContent = cd.text;
+      cdEl.className = `cooldown-note${cd.cooling ? ' cooling' : ''}`;
     }
 
     function renderEvents() {
       const today = getBjtDateStr(getBjtNow());
       const ul = document.getElementById('eventList');
-      const visible = EVENTS.filter((e) => e.date >= today);
-      const list = visible.length ? visible : EVENTS.slice(-2);
+      const visible = EVENTS.filter((e) => e.date >= today).slice(0, 5);
+      const list = visible.length ? visible : EVENTS.slice(-3);
       ul.innerHTML = list.map((e) => {
         const diffDays = Math.round((new Date(e.date + 'T00:00:00+08:00') - new Date(today + 'T00:00:00+08:00')) / 86400000);
         const tag = diffDays === 0
@@ -1117,9 +1369,10 @@
       }).join('');
     }
 
-    function renderTierTable(activeId) {
+    function renderTierTable(activeId, ndxAth = DEFAULT_NDX_ATH, spxAth = DEFAULT_SPX_ATH) {
       const tbody = document.getElementById('tierTableBody');
-      tbody.innerHTML = TIERS.map((t) => {
+      const tiers = buildTiers(ndxAth, spxAth, cfg.futThresh);
+      tbody.innerHTML = tiers.map((t) => {
         const isAct = t.id === activeId;
         const badge = isAct ? ' <span class="pill accent">当前</span>' : '';
         return `
@@ -1135,86 +1388,127 @@
       }).join('');
     }
 
+    function updateDrawdownMeter(ddPct, effNdx, ndxAth) {
+      const val = typeof ddPct === 'number' && Number.isFinite(ddPct) ? ddPct : 0;
+      const clamped = Math.min(30, Math.max(0, -val));
+      const posPct = (clamped / 30) * 100;
+      document.getElementById('ddMarker').style.left = `${posPct.toFixed(1)}%`;
+      document.getElementById('ddMeterLabel').textContent = `当前 ${fmtPct(val)}（等效 ${fmtNum(effNdx, 0)} / 高点 ${fmtNum(ndxAth, 0)}）`;
+    }
+
     function evaluateSignal(data) {
       const ndx = data.ndx;
       const spx = data.spx;
       const nq = data.nq;
+      const vix = data.vix || { price: null, changePct: null };
       const effNdx = ndx.impliedPrice || ndx.price;
       const effSpx = spx.impliedPrice || spx.price;
+      const ndxAth = ndx.athClose || DEFAULT_NDX_ATH;
+      const spxAth = spx.athClose || DEFAULT_SPX_ATH;
+      const effDd = typeof ndx.impliedDrawdownPct === 'number'
+        ? ndx.impliedDrawdownPct
+        : Number((((effNdx / ndxAth) - 1) * 100).toFixed(2));
+      const effSpxDd = typeof spx.impliedDrawdownPct === 'number'
+        ? spx.impliedDrawdownPct
+        : Number((((effSpx / spxAth) - 1) * 100).toFixed(2));
       const futPct = nq.changePct ?? 0;
-      const thresh = -Math.abs(Number(cfg.futThresh || 1.0));
+      const vixPrice = typeof vix.price === 'number' ? vix.price : null;
+      const thresh = -Math.abs(Number(cfg.futThresh || 1.2));
       const today = getBjtDateStr(getBjtNow());
       const cautionEv = EVENTS.find((e) => e.date === today && e.cautionDay);
+      const cd = getCooldownStatus(effDd);
+
+      updateDrawdownMeter(effDd, effNdx, ndxAth);
 
       let tierId = 't0';
-      let tierLabel = '第 0 档 · 观望区';
+      let tierLabel = '第 0 档 · 常规震荡区';
       let cardState = 'state-wait';
       let actionText = '今日观望（0 元）';
-      let splitText = '仅保留场外免税日定投';
+      let splitText = '保留南向通子弹，只做场外免税日定投';
       const reasons = [];
 
-      if (effNdx >= 28080) {
-        tierId = 'right';
-        tierLabel = '右侧确认档 · 年线上方';
-        cardState = 'state-buy';
-        actionText = '进入 200 日年线观察区';
-        splitText = `若 12-10 后连续 2 日站稳，分 2 次补齐剩余子弹（纳指 50% + 标普 50%）`;
-        reasons.push(`等效纳指 100 位于 ${fmtNum(effNdx)}，已站上 200 日年线（${fmtNum(ndx.ma200 || 28080)}）。`);
-      } else if (effNdx >= 26400) {
-        tierId = 't0';
-        tierLabel = '第 0 档 · 观望区';
-        cardState = 'state-wait';
-        actionText = '今日观望（不动手）';
-        splitText = '保留南向通子弹，只做场外免税日定投';
-        reasons.push(`等效纳指 100 位于 ${fmtNum(effNdx)}（高于 26,400），处于箱体中上沿与年线压制之间。`);
-        reasons.push(`纳指期货当前 ${fmtPct(futPct)}，此位置追入性价比不够高。`);
-      } else if (effNdx >= 25500) {
-        tierId = 't1';
-        tierLabel = '第 1 档 · 缺口回踩区';
-        if (futPct <= thresh) {
-          cardState = 'state-buy';
-          const amt = cfg.unit;
-          actionText = `触发第 1 档 → 买入 1 份（${fmtRmb(amt)} 元）`;
-          splitText = `建议配比：纳指 100 买 ${fmtRmb(amt * 0.5)} 元 + 标普 500 买 ${fmtRmb(amt * 0.5)} 元`;
-          reasons.push(`等效纳指 100（${fmtNum(effNdx)}）落入第 1 档，且纳指期货跌 ${fmtPct(futPct)} 触发阈值（${thresh.toFixed(1)}%）。`);
-        } else {
-          cardState = 'state-wait';
-          actionText = '处于第 1 档，但期货未达跌幅阈值 → 暂观望';
-          splitText = `需纳指期货跌超 ${thresh.toFixed(1)}% 才触发 1 份买入（当前 ${fmtPct(futPct)}）`;
-          reasons.push(`点位已进入第 1 档（${fmtNum(effNdx)}），但白天期货跌幅不足，不急着抢跑。`);
-        }
-      } else if (effNdx >= 24910) {
-        tierId = 't2';
-        tierLabel = '第 2 档 · W 底核心区';
-        if (futPct < 0) {
-          cardState = 'state-buy';
-          const amt = futPct <= -1.5 ? cfg.unit * 2 : cfg.unit;
-          const cnt = futPct <= -1.5 ? '2 份' : '1 份';
-          actionText = `触发第 2 档 → 买入 ${cnt}（${fmtRmb(amt)} 元）`;
-          splitText = `建议配比：纳指 100 买 ${fmtRmb(amt * 0.6)} 元 + 标普 500 买 ${fmtRmb(amt * 0.4)} 元`;
-          reasons.push(`等效纳指 100（${fmtNum(effNdx)}）逼近 11-20 / 11-25 机构铁底（24,910 至 25,030），性价比极高。`);
-        } else {
-          cardState = 'state-warn';
-          actionText = '处于第 2 档前低附近，期货翻红 → 可轻仓 1 份或等回踩';
-          splitText = `若 13:50 前转跌，按纳指 60% + 标普 40% 执行 1 份（${fmtRmb(cfg.unit)} 元）`;
-          reasons.push(`点位已到 W 底核心区（${fmtNum(effNdx)}），但白天期货为正（${fmtPct(futPct)}），注意摆动定价不追涨。`);
-        }
-      } else {
+      if (effDd <= -25) {
         tierId = 't3';
         tierLabel = '第 3 档 · 恐慌黄金坑';
-        cardState = 'state-buy';
-        const amt = cfg.unit * 2;
-        actionText = `触发第 3 档黄金坑 → 加倍买 2 至 3 份（${fmtRmb(amt)} 元起）`;
-        splitText = `建议配比：纳指 100 买 ${fmtRmb(amt * 0.7)} 元 + 标普 500 买 ${fmtRmb(amt * 0.3)} 元`;
-        reasons.push(`等效纳指 100（${fmtNum(effNdx)}）已跌破 24,910 前低进入恐慌深蹲区，中线赔率极高。`);
+        if (futPct < 0 || (vixPrice !== null && vixPrice >= 30)) {
+          cardState = 'state-buy';
+          const amt = cfg.unit * 2;
+          actionText = `触发第 3 档黄金坑 → 重手买 2 至 3 份（${fmtRmb(amt)} 元起）`;
+          splitText = `建议配比：纳指 100 买 ${fmtRmb(amt * 0.6)} 元（60%）+ 标普 500 买 ${fmtRmb(amt * 0.4)} 元（40%）`;
+          reasons.push(`等效纳指 100 回撤达 ${fmtPct(effDd)}（${fmtNum(effNdx)}），已深穿 -25% 历史级恐慌黄金坑。`);
+        } else {
+          cardState = 'state-warn';
+          actionText = '身处第 3 档深坑，但白天期货反弹 → 可轻仓分批或等回踩';
+          splitText = `注意摆动定价不追日内大涨；若 13:50 前转跌可按 60/40 执行 2 份`;
+          reasons.push(`等效纳指 100 回撤已达 ${fmtPct(effDd)}，但当前期货为正（${fmtPct(futPct)}），防止日内追高。`);
+        }
+      } else if (effDd <= -20) {
+        tierId = 't2';
+        tierLabel = '第 2 档 · 熊市狙击区';
+        const t2Thresh = cautionEv ? -1.0 : -0.5;
+        if (futPct <= t2Thresh) {
+          cardState = 'state-buy';
+          const doubleHit = futPct <= -1.5 || (vixPrice !== null && vixPrice >= 28 && futPct <= -0.8);
+          const amt = doubleHit ? cfg.unit * 2 : cfg.unit;
+          const cnt = doubleHit ? '2 份' : '1 份';
+          actionText = `触发第 2 档狙击 → 买入 ${cnt}（${fmtRmb(amt)} 元）`;
+          splitText = `建议配比：标普 500 买 ${fmtRmb(amt * 0.5)} 元（50%）+ 纳指 100 买 ${fmtRmb(amt * 0.5)} 元（50%）`;
+          reasons.push(`等效纳指 100 回撤 ${fmtPct(effDd)}（${fmtNum(effNdx)}）进入 -20% 至 -25% 技术性熊市带，期货 ${fmtPct(futPct)} 触发出手。`);
+        } else {
+          cardState = 'state-warn';
+          actionText = '处于第 2 档熊市带，期货跌幅不足 → 暂观望';
+          splitText = `需纳指期货跌超 ${t2Thresh.toFixed(1)}% 才触发南向通主力买入（当前 ${fmtPct(futPct)}）`;
+          reasons.push(`已进入 -20% 狙击带（${fmtPct(effDd)}），但白天期货为 ${fmtPct(futPct)}，严守不追涨纪律。`);
+        }
+      } else if (effDd <= -15) {
+        tierId = 't1';
+        tierLabel = '第 1 档 · 深度拉锯区';
+        const effectiveThresh = cautionEv ? Math.min(thresh - 0.5, -1.8) : thresh;
+        const vixTrigger = !cautionEv && vixPrice !== null && vixPrice >= 22 && futPct <= -0.8;
+        if (futPct <= effectiveThresh || vixTrigger) {
+          cardState = 'state-buy';
+          const amt = cfg.unit;
+          actionText = `触发第 1 档急跌 → 轻仓试探 1 份（${fmtRmb(amt)} 元）`;
+          splitText = `建议配比：标普 500 ${fmtRmb(amt * 0.5)} 元（50%）+ 纳指 100 ${fmtRmb(amt * 0.5)} 元（50%），本档封顶 2 至 3 份`;
+          if (vixTrigger && futPct > effectiveThresh) {
+            reasons.push(`等效纳指回撤 ${fmtPct(effDd)}，且 VIX 升至 ${fmtNum(vixPrice)} 叠加期货 ${fmtPct(futPct)}，触发情绪共振轻仓。`);
+          } else {
+            reasons.push(`等效纳指回撤 ${fmtPct(effDd)}（${fmtNum(effNdx)}），且期货急跌 ${fmtPct(futPct)}（低于 ${effectiveThresh.toFixed(1)}%），触发第 1 档轻仓。`);
+          }
+        } else {
+          cardState = 'state-wait';
+          actionText = '第 1 档拉锯观望（南向通不动手）';
+          splitText = `仅当期货急跌超 ${effectiveThresh.toFixed(1)}%（或 VIX >= 22 且跌超 -0.8%）才试探 1 份`;
+          reasons.push(`等效纳指回撤 ${fmtPct(effDd)}（${fmtNum(effNdx)}），当前属于普通震荡阴跌，交由场外免税日定投吸收筹码。`);
+        }
+      } else if (effDd > -10 && (ndx.ma200 === null || effNdx >= ndx.ma200)) {
+        tierId = 'bull';
+        tierLabel = '多头区 · 年线上方';
+        cardState = 'state-wait';
+        actionText = '多头持有区（南向通不动手）';
+        splitText = '场外免税定投照常吃肉，南向通子弹留存生息不追高';
+        reasons.push(`等效纳指 100 位于 ${fmtNum(effNdx)}（回撤仅 ${fmtPct(effDd)}，站稳 200 日年线 ${fmtNum(ndx.ma200, 0)}），无需动用跨境弹药追高。`);
+      } else {
+        tierId = 't0';
+        tierLabel = '第 0 档 · 常规震荡区';
+        cardState = 'state-wait';
+        actionText = '今日观望（南向通不动手）';
+        splitText = '保留南向通子弹，只做场外免税日定投';
+        reasons.push(`等效纳指 100 位于 ${fmtNum(effNdx)}（回撤 ${fmtPct(effDd)}），尚未进入 -15% 深度拉锯区，交由场外免税定投即可。`);
+        reasons.push(`纳指期货当前 ${fmtPct(futPct)}，此水位提前耗用南向通子弹性价比不够高。`);
       }
 
       if (cautionEv) {
-        cardState = 'state-warn';
-        reasons.unshift(`特别提醒（${cautionEv.title}）：${cautionEv.desc}`);
+        if (cardState === 'state-buy') cardState = 'state-warn';
+        reasons.unshift(`数据夜提醒（${cautionEv.title}）：${cautionEv.desc}`);
       }
 
-      reasons.push(`当前标普 500 等效点位约 ${fmtNum(effSpx)}（距 10 月高点 ${fmtPct(spx.drawdownPct)}），10 年美债收益率 ${fmtNum(data.tnx.price, 3)}%。`);
+      if (cd.cooling && (cardState === 'state-buy' || tierId === 't1' || tierId === 't2' || tierId === 't3')) {
+        reasons.unshift(cd.text);
+      }
+
+      const vixText = vixPrice !== null ? `VIX 恐慌指数 ${fmtNum(vixPrice)}` : 'VIX 暂缺';
+      reasons.push(`标普 500 等效 ${fmtNum(effSpx)}（回撤 ${fmtPct(effSpxDd)}），${vixText}，10 年美债 ${fmtNum(data.tnx.price, 3)}%。`);
 
       const card = document.getElementById('signalCard');
       card.className = `card signal-card ${cardState}`;
@@ -1225,7 +1519,8 @@
       document.getElementById('signalSplit').textContent = splitText;
       document.getElementById('signalReasons').innerHTML = reasons.map((r) => `<li>${r}</li>`).join('');
 
-      renderTierTable(tierId);
+      renderBudget();
+      renderTierTable(tierId, ndxAth, spxAth);
     }
 
     function setChg(elId, pct, rawChg, suffix = '') {
@@ -1256,10 +1551,11 @@
         setChg('ndxChg', d.ndx.changePct, d.ndx.change);
         document.getElementById('ndxMa200').textContent = fmtNum(d.ndx.ma200, 0);
         document.getElementById('ndxVsMa').textContent = fmtPct(d.ndx.vsMa200Pct);
+        document.getElementById('ndxAthLabel').textContent = d.ndx.athWindow === '5Y' ? '5年高点' : '52周高点';
         document.getElementById('ndxAth').textContent = fmtNum(d.ndx.athClose, 0);
         const ndxDd = document.getElementById('ndxDdBadge');
         ndxDd.textContent = `回撤 ${fmtPct(d.ndx.drawdownPct)}`;
-        ndxDd.className = `pill ${d.ndx.drawdownPct <= -15 ? 'down' : 'warn'}`;
+        ndxDd.className = `pill ${d.ndx.drawdownPct <= -20 ? 'down' : d.ndx.drawdownPct <= -15 ? 'warn' : ''}`;
         drawSparkline('ndxSpark', d.ndx.sparkline);
 
         // SPX
@@ -1267,10 +1563,11 @@
         setChg('spxChg', d.spx.changePct, d.spx.change);
         document.getElementById('spxMa200').textContent = fmtNum(d.spx.ma200, 0);
         document.getElementById('spxVsMa').textContent = fmtPct(d.spx.vsMa200Pct);
+        document.getElementById('spxAthLabel').textContent = d.spx.athWindow === '5Y' ? '5年高点' : '52周高点';
         document.getElementById('spxAth').textContent = fmtNum(d.spx.athClose, 0);
         const spxDd = document.getElementById('spxDdBadge');
         spxDd.textContent = `回撤 ${fmtPct(d.spx.drawdownPct)}`;
-        spxDd.className = `pill ${d.spx.drawdownPct <= -10 ? 'down' : 'warn'}`;
+        spxDd.className = `pill ${d.spx.drawdownPct <= -14 ? 'down' : d.spx.drawdownPct <= -10 ? 'warn' : ''}`;
         drawSparkline('spxSpark', d.spx.sparkline);
 
         // NQ=F
@@ -1284,6 +1581,29 @@
         setChg('esChg', d.es.changePct, d.es.change);
         document.getElementById('impliedSpx').textContent = fmtNum(d.spx.impliedPrice);
         document.getElementById('esPrev').textContent = fmtNum(d.es.prevClose);
+
+        // VIX
+        const vix = d.vix || { price: null, changePct: null, change: 0 };
+        document.getElementById('vixPrice').textContent = vix.price !== null ? fmtNum(vix.price, 2) : '--';
+        setChg('vixChg', vix.changePct, vix.change);
+        const vixBadge = document.getElementById('vixBadge');
+        const vixDesc = document.getElementById('vixDesc');
+        if (vix.price === null) {
+          vixBadge.className = 'pill';
+          vixBadge.textContent = '暂不可用';
+        } else if (vix.price >= 30) {
+          vixBadge.className = 'pill down';
+          vixBadge.textContent = '极度恐慌';
+          vixDesc.textContent = '恐慌踩踏区间（>= 30），历史上往往对应高赔率大底共振。';
+        } else if (vix.price >= 22) {
+          vixBadge.className = 'pill warn';
+          vixBadge.textContent = '焦虑升温';
+          vixDesc.textContent = '避险情绪升温（22 至 29），配合深回撤可强化加仓信号。';
+        } else {
+          vixBadge.className = 'pill up';
+          vixBadge.textContent = '常规平稳';
+          vixDesc.textContent = '市场情绪平稳（< 22），多为普通震荡或阴跌，安心跑场外定投。';
+        }
 
         // TNX
         document.getElementById('tnxPrice').textContent = `${fmtNum(d.tnx.price, 3)}%`;
@@ -1332,11 +1652,17 @@
     // Budget modal & quick buttons
     document.getElementById('addOneBtn').addEventListener('click', () => {
       cfg.used = Math.min(cfg.total * 2, cfg.used + cfg.unit);
+      cfg.lastBuyDate = getBjtDateStr(getBjtNow());
+      cfg.lastBuyDd = latestMarket?.ndx?.impliedDrawdownPct ?? latestMarket?.ndx?.drawdownPct ?? null;
       saveCfg();
     });
 
     document.getElementById('subOneBtn').addEventListener('click', () => {
       cfg.used = Math.max(0, cfg.used - cfg.unit);
+      if (cfg.used === 0) {
+        cfg.lastBuyDate = '';
+        cfg.lastBuyDd = null;
+      }
       saveCfg();
     });
 
@@ -1346,7 +1672,14 @@
       document.getElementById('inUnit').value = cfg.unit;
       document.getElementById('inUsed').value = cfg.used;
       document.getElementById('inFutThresh').value = cfg.futThresh;
+      document.getElementById('inLastBuyDate').value = cfg.lastBuyDate || '';
       modal.classList.add('open');
+    });
+
+    document.getElementById('clearCooldownBtn').addEventListener('click', () => {
+      document.getElementById('inLastBuyDate').value = '';
+      cfg.lastBuyDate = '';
+      cfg.lastBuyDd = null;
     });
 
     document.getElementById('closeModalBtn').addEventListener('click', () => modal.classList.remove('open'));
@@ -1356,7 +1689,12 @@
       cfg.total = Math.max(1000, Number(document.getElementById('inTotal').value) || 100000);
       cfg.unit = Math.max(1000, Number(document.getElementById('inUnit').value) || 10000);
       cfg.used = Math.max(0, Number(document.getElementById('inUsed').value) || 0);
-      cfg.futThresh = Math.max(0.2, Math.min(5, Number(document.getElementById('inFutThresh').value) || 1.0));
+      cfg.futThresh = Math.max(0.5, Math.min(5, Number(document.getElementById('inFutThresh').value) || 1.2));
+      const newDate = document.getElementById('inLastBuyDate').value || '';
+      if (newDate !== cfg.lastBuyDate) {
+        cfg.lastBuyDate = newDate;
+        cfg.lastBuyDd = null;
+      }
       modal.classList.remove('open');
       saveCfg();
     });

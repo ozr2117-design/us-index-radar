@@ -23,6 +23,16 @@ async function fetchYahoo(symbol, range, interval) {
   throw lastErr || new Error(`Failed to fetch ${symbol}`);
 }
 
+async function fetchDailySeries(symbol) {
+  try {
+    const res5y = await fetchYahoo(symbol, '5y', '1d');
+    if (res5y?.meta?.dataGranularity === '1d') {
+      return res5y;
+    }
+  } catch {}
+  return fetchYahoo(symbol, '1y', '1d');
+}
+
 function parseDailyIndex(result, fallbackAth) {
   const meta = result.meta || {};
   const rawCloses = result?.indicators?.quote?.[0]?.close || [];
@@ -67,8 +77,8 @@ function parseDailyIndex(result, fallbackAth) {
     : fallbackAth;
   const athClose = Math.max(closeMax, fallbackAth || 0);
 
-  const highVals = rawHighs.filter((h) => typeof h === 'number' && Number.isFinite(h));
-  const high52w = highVals.length ? Math.max(...highVals) : athClose;
+  const highVals52w = rawHighs.slice(-252).filter((h) => typeof h === 'number' && Number.isFinite(h));
+  const high52w = highVals52w.length ? Math.max(...highVals52w) : athClose;
 
   const drawdownPct = (price !== null && athClose)
     ? ((price / athClose) - 1) * 100
@@ -88,6 +98,7 @@ function parseDailyIndex(result, fallbackAth) {
     changePct: Number(changePct.toFixed(2)),
     ma200: ma200 !== null ? Number(ma200.toFixed(2)) : null,
     athClose: Number(athClose.toFixed(2)),
+    athWindow: validCloses.length >= 400 ? '5Y' : '1Y',
     high52w: Number(high52w.toFixed(2)),
     drawdownPct: drawdownPct !== null ? Number(drawdownPct.toFixed(2)) : null,
     vsMa200Pct: vsMa200Pct !== null ? Number(vsMa200Pct.toFixed(2)) : null,
@@ -176,13 +187,14 @@ export async function onRequestGet(context) {
   }
 
   try {
-    const [ndxRaw, spxRaw, nqRaw, esRaw, tnxRaw, cnhRaw] = await Promise.all([
-      fetchYahoo('^NDX', '1y', '1d'),
-      fetchYahoo('^GSPC', '1y', '1d'),
+    const [ndxRaw, spxRaw, nqRaw, esRaw, tnxRaw, cnhRaw, vixRaw] = await Promise.all([
+      fetchDailySeries('^NDX'),
+      fetchDailySeries('^GSPC'),
       fetchYahoo('NQ=F', '1d', '5m').catch(() => fetchYahoo('NQ=F', '5d', '1d')),
       fetchYahoo('ES=F', '1d', '5m').catch(() => fetchYahoo('ES=F', '5d', '1d')),
       fetchYahoo('^TNX', '1d', '5m').catch(() => fetchYahoo('^TNX', '5d', '1d')),
       fetchYahoo('CNH=X', '1d', '5m').catch(() => fetchYahoo('CNH=X', '5d', '1d')),
+      fetchYahoo('^VIX', '1d', '5m').catch(() => fetchYahoo('^VIX', '5d', '1d')).catch(() => null),
     ]);
 
     const ndx = parseDailyIndex(ndxRaw, 31224.69);
@@ -191,20 +203,48 @@ export async function onRequestGet(context) {
     const es = parseIntradayQuote(esRaw, 2);
     const tnx = parseIntradayQuote(tnxRaw, 3);
     const cnh = parseIntradayQuote(cnhRaw, 4);
+    const vix = vixRaw
+      ? parseIntradayQuote(vixRaw, 2)
+      : { symbol: '^VIX', price: null, prevClose: null, change: 0, changePct: null, lastTradeTime: Date.now() };
 
     // Implied live spot level (avoids double-counting futures move during US regular hours)
     const nowSec = Math.floor(Date.now() / 1000);
     const impliedNdx = computeImpliedSpot(ndx, ndxRaw, nq, nqRaw, nowSec);
     const impliedSpx = computeImpliedSpot(spx, spxRaw, es, esRaw, nowSec);
 
+    const impliedNdxDd = (impliedNdx !== null && ndx.athClose)
+      ? Number((((impliedNdx / ndx.athClose) - 1) * 100).toFixed(2))
+      : ndx.drawdownPct;
+    const impliedNdxVsMa = (impliedNdx !== null && ndx.ma200)
+      ? Number((((impliedNdx / ndx.ma200) - 1) * 100).toFixed(2))
+      : ndx.vsMa200Pct;
+
+    const impliedSpxDd = (impliedSpx !== null && spx.athClose)
+      ? Number((((impliedSpx / spx.athClose) - 1) * 100).toFixed(2))
+      : spx.drawdownPct;
+    const impliedSpxVsMa = (impliedSpx !== null && spx.ma200)
+      ? Number((((impliedSpx / spx.ma200) - 1) * 100).toFixed(2))
+      : spx.vsMa200Pct;
+
     const payload = {
       ok: true,
       updatedAt: Date.now(),
       data: {
-        ndx: { ...ndx, impliedPrice: impliedNdx },
-        spx: { ...spx, impliedPrice: impliedSpx },
+        ndx: {
+          ...ndx,
+          impliedPrice: impliedNdx,
+          impliedDrawdownPct: impliedNdxDd,
+          impliedVsMa200Pct: impliedNdxVsMa,
+        },
+        spx: {
+          ...spx,
+          impliedPrice: impliedSpx,
+          impliedDrawdownPct: impliedSpxDd,
+          impliedVsMa200Pct: impliedSpxVsMa,
+        },
         nq,
         es,
+        vix,
         tnx,
         cnh,
       },
